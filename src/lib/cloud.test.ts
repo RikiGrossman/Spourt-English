@@ -93,14 +93,14 @@ describe('cloud backend', () => {
   it('sends the confirmation link back to the public site', async () => {
     const { api, signUps } = fakeSupabase({ confirmEmail: true });
     await api.register({ email: 'a@b.co', password: 'correct-horse', displayName: 'דנה' }).catch(() => undefined);
-    expect(signUps[0].options?.emailRedirectTo).toBe('https://baktanaenglish-hub.github.io/baktana-english/');
+    expect(signUps[0].options?.emailRedirectTo).toBe('https://rikigrossman.github.io/baktana-english/');
   });
 
   it('sends the password-reset link back to the public site', async () => {
     const { api, resets } = fakeSupabase();
     await api.requestPasswordReset('dana@example.com');
     expect(resets).toEqual([
-      { email: 'dana@example.com', options: { redirectTo: 'https://baktanaenglish-hub.github.io/baktana-english/' } },
+      { email: 'dana@example.com', options: { redirectTo: 'https://rikigrossman.github.io/baktana-english/' } },
     ]);
   });
 

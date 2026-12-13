@@ -40,6 +40,28 @@ else
   echo "::warning::Supabase refused the email templates: $answer"
 fi
 
+# ---------- 2b. Site address ----------
+# Where links in the auth emails open. The site moved from baktanaenglish-hub.github.io to
+# rikigrossman.github.io with the repository; old addresses stay allowed so earlier emails still work.
+SITE_URL="${SITE_URL:-https://rikigrossman.github.io/baktana-english/}"
+echo "▶ auth site address"
+if current=$(curl -sS --fail-with-body "$API/config/auth" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"); then
+  allow=$(jq -r '.uri_allow_list // ""' <<<"$current")
+  case ",$allow," in
+    *",${SITE_URL}**,"*) ;;
+    *) allow="${allow:+$allow,}${SITE_URL}**" ;;
+  esac
+  if answer=$(jq -n --arg site "$SITE_URL" --arg allow "$allow" '{site_url: $site, uri_allow_list: $allow}' \
+    | curl -sS --fail-with-body -X PATCH "$API/config/auth" \
+      -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data-binary @-); then
+    echo "✓ site address $SITE_URL"
+  else
+    echo "::warning::Supabase refused the site address: $answer"
+  fi
+else
+  echo "::warning::Could not read the auth settings: $current"
+fi
+
 # ---------- 3. Secrets ----------
 secrets=()
 [ -n "${ANTHROPIC_API_KEY:-}" ] && secrets+=("ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY")
