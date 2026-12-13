@@ -64,5 +64,5 @@ Baktana English היא אפליקציה ללימוד אנגלית שנבנתה �
 
 - **App category:** Education
 - **Tags:** Language learning, Education
-- **Contact email:** `support.baktanaenglish@gmail.com`
+- **Contact email:** `r0583288673@gmail.com`
 - **Privacy policy:** `https://rikigrossman.github.io/baktana-english/privacy.html`
