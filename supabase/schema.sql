@@ -627,3 +627,21 @@ revoke execute on function public.create_duel(), public.join_duel(text), public.
   from public, anon;
 grant execute on function public.create_duel(), public.join_duel(text), public.cancel_duel(uuid), public.my_duels()
   to authenticated;
+
+-- ============================================================================================
+-- (9) Gems and pet backup: one document per learner, so they follow the account to a new phone
+-- or a reinstall (src/lib/extras.ts). The newer `updated` (ms) wins on the device; no merging.
+-- Deleted with the account (ON DELETE CASCADE).
+-- ============================================================================================
+create table if not exists public.extras (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 32768),
+  updated bigint not null check (updated >= 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.extras enable row level security;
+drop policy if exists "own extras" on public.extras;
+create policy "own extras" on public.extras
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.extras from anon;
+grant select, insert, update, delete on public.extras to authenticated;
