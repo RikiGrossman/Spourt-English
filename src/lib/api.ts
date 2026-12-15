@@ -1,3 +1,4 @@
+import type { ExtrasDoc } from './extras';
 import type {
   ApiError,
   AuthResponse,
@@ -159,6 +160,13 @@ const restApi = {
     throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
   },
   setNewPassword: async (_password: string): Promise<AuthResponse> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  /** The gems and pet backup lives only in the Supabase backend (src/lib/extras.ts). */
+  getExtras: async (): Promise<ExtrasDoc | null> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  putExtras: async (): Promise<void> => {
     throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
   },
   /** Tokens are stateless – signing out only forgets the stored one (see clearAuth). */

@@ -22,6 +22,7 @@ import { TopBar } from './components/TopBar';
 import { UnitIntro } from './components/UnitIntro';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useAccount } from './lib/account';
+import { useExtrasSync } from './lib/extras';
 import { api } from './lib/api';
 import { identify, setAnalyticsEnabled, track } from './lib/analytics';
 import { premiumOffered, subscriptionText, syncBillingUser } from './lib/billing';
@@ -46,6 +47,7 @@ import {
   rewardUnitTest,
   useGems,
   type GameId,
+  type GemState,
   type Reward,
 } from './lib/gems';
 import { DailyRewards } from './components/DailyRewards';
@@ -67,6 +69,7 @@ import {
   toggleAccessory,
   usePet,
   type Milestones,
+  type PetState,
 } from './lib/pet';
 import { helpProject, rushProject, settleHome, startProject, toggleOutfit } from './lib/pet-home';
 import { Shop } from './components/Shop';
@@ -223,6 +226,16 @@ function Screens() {
   const srs = useSrs(progress, account.user !== null);
   const { gems, update: updateGems, reset: resetGems } = useGems();
   const { pet, update: updatePet, reset: resetPet } = usePet();
+  const setGemsFromAccount = useCallback((g: GemState) => updateGems(() => g), [updateGems]);
+  const setPetFromAccount = useCallback((p: PetState | null) => updatePet(() => p), [updatePet]);
+  useExtrasSync({
+    signedIn: account.user !== null,
+    gems,
+    pet,
+    setGems: setGemsFromAccount,
+    setPet: setPetFromAccount,
+    client: api,
+  });
   /** Days a streak freeze covered since the app opened (shown once on the path). */
   const [frozeDays, setFrozeDays] = useState(0);
   const [screen, setScreen] = useState<Screen>(() =>
