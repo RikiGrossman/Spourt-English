@@ -60,7 +60,16 @@ begin
   insert into public.profiles (id, display_name)
   values (
     new.id,
-    left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''), split_part(new.email, '@', 1)), 30)
+    -- display_name from the sign-up form; for Google sign-in the name on the Google account; else the email's start.
+    left(
+      coalesce(
+        nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
+        nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+        nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+        split_part(new.email, '@', 1)
+      ),
+      30
+    )
   )
   on conflict (id) do nothing;
   return new;
