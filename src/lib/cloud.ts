@@ -190,6 +190,30 @@ const toTotals = (rows: GroupTotalsRow[] | null): GroupTotals[] =>
     isMine: r.is_mine,
   }));
 
+/** Maps a Supabase auth user (plus its profile row) to the app's AuthResponse. */
+export async function toAuthResponse(
+  client: SupabaseClient,
+  user: {
+    id: string;
+    email?: string;
+    created_at: string;
+    user_metadata?: Record<string, unknown>;
+    identities?: { provider: string }[];
+  },
+): Promise<AuthResponse> {
+  const { data } = await client.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
+  const fromMeta = typeof user.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : '';
+  const result: User = {
+    id: user.id,
+    email: user.email ?? '',
+    displayName: data?.display_name ?? fromMeta,
+    createdAt: user.created_at,
+  };
+  // Only Google sign-ins (no email identity) have no password. Older sessions without identities keep the default.
+  if (user.identities && !user.identities.some((i) => i.provider === 'email')) result.hasPassword = false;
+  return { token: CLOUD_TOKEN, user: result };
+}
+
 export function createCloudApi(getClient: () => Promise<SupabaseClient>) {
   async function userId(client: SupabaseClient): Promise<string> {
     const { data, error } = await client.auth.getSession();
@@ -285,21 +309,6 @@ export function createCloudApi(getClient: () => Promise<SupabaseClient>) {
     return { duel: summarizeDuel(record) };
   }
 
-  async function toAuthResponse(
-    client: SupabaseClient,
-    user: { id: string; email?: string; created_at: string; user_metadata?: Record<string, unknown> },
-  ): Promise<AuthResponse> {
-    const { data } = await client.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
-    const fromMeta = typeof user.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : '';
-    const result: User = {
-      id: user.id,
-      email: user.email ?? '',
-      displayName: data?.display_name ?? fromMeta,
-      createdAt: user.created_at,
-    };
-    return { token: CLOUD_TOKEN, user: result };
-  }
-
   return {
     async register(req: RegisterRequest): Promise<AuthResponse> {
       const client = await getClient();
@@ -344,12 +353,16 @@ export function createCloudApi(getClient: () => Promise<SupabaseClient>) {
       const { data } = await client.auth.getUser();
       const email = data.user?.email;
       if (!email) throw new ApiRequestError(401, 'unauthorized', NOT_SIGNED_IN);
-      const { error: authError } = await client.auth.signInWithPassword({ email, password });
-      if (authError) {
-        const err = cloudError(authError);
-        throw err.code === 'invalid_credentials'
-          ? new ApiRequestError(401, 'invalid_credentials', 'הסיסמה שגויה.')
-          : err;
+      // An account created with Google has no password to confirm with; the open session is the proof.
+      const hasPassword = data.user?.identities?.some((i) => i.provider === 'email') ?? true;
+      if (hasPassword) {
+        const { error: authError } = await client.auth.signInWithPassword({ email, password });
+        if (authError) {
+          const err = cloudError(authError);
+          throw err.code === 'invalid_credentials'
+            ? new ApiRequestError(401, 'invalid_credentials', 'הסיסמה שגויה.')
+            : err;
+        }
       }
       const { error } = await client.rpc('delete_my_account');
       if (error) throw cloudError(error);

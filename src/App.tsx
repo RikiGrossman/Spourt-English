@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_DURATION_MS } from '../shared/analytics';
 import type { AuthResponse } from '../shared/api';
 import type { CallStatusResponse, Persona } from '../shared/call';
@@ -20,7 +20,14 @@ import { TopBar } from './components/TopBar';
 import { UnitIntro } from './components/UnitIntro';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useAccount } from './lib/account';
-import { api } from './lib/api';
+import { api, errorMessage } from './lib/api';
+import {
+  GOOGLE_ENABLED,
+  completeGoogleSignIn,
+  isGoogleReturn,
+  listenForGoogleReturn,
+  resumeGoogleSignIn,
+} from './lib/google-auth';
 import { identify, setAnalyticsEnabled, track } from './lib/analytics';
 import { PREMIUM_ON_SALE, subscriptionText, syncBillingUser } from './lib/billing';
 import { CALLS_ENABLED, CALLS_LOCKED, getCallStatus } from './lib/call-api';
@@ -119,7 +126,7 @@ type Screen =
   | { name: 'placement-done'; units: number }
   | { name: 'unit-test'; unit: Unit; exercises: Exercise[] }
   | { name: 'unit-test-done'; unit: Unit; right: number; passed: boolean; rewards: Reward[] }
-  | { name: 'auth'; back: Tab | 'onboarding'; mode?: AuthMode; from: AuthFrom }
+  | { name: 'auth'; back: Tab | 'onboarding'; mode?: AuthMode; from: AuthFrom; notice?: string }
   /** `lessonId` is null for a review session. */
   | {
       name: 'lesson';
@@ -341,6 +348,25 @@ function Screens() {
     else setScreen({ name: from === 'prompt' ? 'path' : back === 'call' ? 'call' : 'profile' });
   }
 
+  // Google sign-in comes back asynchronously: to the page URL on the web, to an app link in the Android app.
+  const signedInRef = useRef(signedIn);
+  useEffect(() => {
+    signedInRef.current = signedIn;
+  });
+  useEffect(() => {
+    if (!GOOGLE_ENABLED) return;
+    const finish = (result: Promise<AuthResponse>) =>
+      result.then(
+        (res) => {
+          const justCreated = Date.now() - Date.parse(res.user.createdAt) < 2 * 60_000;
+          signedInRef.current(res, justCreated ? 'register' : 'login', 'profile', 'path');
+        },
+        (err) => setScreen({ name: 'auth', back: 'path', from: 'profile', notice: errorMessage(err) }),
+      );
+    if (isGoogleReturn(window.location.hash)) void finish(resumeGoogleSignIn());
+    return listenForGoogleReturn((callback) => void finish(completeGoogleSignIn(callback)));
+  }, []);
+
   /** The pet's part in a finished lesson or review: it grows, advances today's challenge and reacts. */
   function petReaction(
     after: Progress,
@@ -390,6 +416,7 @@ function Screens() {
     return (
       <AuthScreen
         initialMode={screen.mode}
+        notice={screen.notice}
         onSignedIn={(res, mode) => signedIn(res, mode, from, back)}
         onCancel={() => setScreen({ name: screen.back === 'onboarding' ? 'path' : screen.back })}
       />
