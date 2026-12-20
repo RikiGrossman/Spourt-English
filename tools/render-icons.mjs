@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BRAND = '#1f7cf2';
+const BRAND = '#dbeafe';
 const maskable = readFileSync(join(root, 'public/icons/icon-maskable.svg'), 'utf8');
 // The logo mark without its square background, for the Android foreground layer and the splash screens.
 const mark = maskable.replace(/<rect width="512" height="512" fill="[^"]+"\/>/, '');
