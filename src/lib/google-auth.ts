@@ -13,8 +13,26 @@ import { USE_SUPABASE, authRedirectUrl } from './config';
  *   (appUrlOpen) and finishes with a PKCE code exchange.
  */
 
-/** Where Supabase returns to in the Android app. Must be in Supabase's Redirect URLs list (docs/supabase.md). */
-export const GOOGLE_APP_REDIRECT = 'com.baktana.english://auth-callback';
+/**
+ * Where Supabase returns to in the Android app: the app's own id as the link scheme, so the Play edition
+ * (com.baktana.english) and the GitHub APK (com.spourt.english) each get the link back to themselves.
+ * Both must be in Supabase's Redirect URLs list (docs/supabase.md).
+ */
+export const PLAY_APP_REDIRECT = 'com.baktana.english://auth-callback';
+export const SIDELOAD_APP_REDIRECT = 'com.spourt.english://auth-callback';
+/** Kept for the Play edition's default (tests, and as the fallback when the app id can't be read). */
+export const GOOGLE_APP_REDIRECT = PLAY_APP_REDIRECT;
+
+/** The redirect link for the installed app, from its application id (the manifest's link scheme is the same id). */
+export async function appRedirectUrl(): Promise<string> {
+  try {
+    const { App } = await import('@capacitor/app');
+    const { id } = await App.getInfo();
+    return id ? `${id}://auth-callback` : GOOGLE_APP_REDIRECT;
+  } catch {
+    return GOOGLE_APP_REDIRECT;
+  }
+}
 
 export const GOOGLE_ENABLED = USE_SUPABASE;
 
@@ -59,7 +77,7 @@ export async function startGoogleSignIn(): Promise<void> {
     const { data, error } = await client.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: GOOGLE_APP_REDIRECT,
+        redirectTo: await appRedirectUrl(),
         skipBrowserRedirect: true,
         queryParams: { prompt: 'select_account' },
       },
@@ -118,11 +136,12 @@ export function listenForGoogleReturn(onCallback: (callback: GoogleCallback) => 
   if (!native) return () => undefined;
   let stopped = false;
   let remove: (() => void) | undefined;
-  const handle = (url: string | undefined) => {
-    const callback = url ? parseGoogleCallback(url) : null;
-    if (callback && !stopped) onCallback(callback);
-  };
   void import('@capacitor/app').then(async ({ App }) => {
+    const prefix = await appRedirectUrl();
+    const handle = (url: string | undefined) => {
+      const callback = url ? parseGoogleCallback(url, prefix) : null;
+      if (callback && !stopped) onCallback(callback);
+    };
     const listener = await App.addListener('appUrlOpen', (event) => handle(event.url));
     if (stopped) await listener.remove();
     else remove = () => void listener.remove();

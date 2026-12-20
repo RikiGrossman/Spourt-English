@@ -24,14 +24,14 @@
 
 ## כניסה עם Google (אופציונלי)
 
-בנוסף לאימייל וסיסמה יש כפתור **"המשך עם Google"** במסך ההתחברות (רק כש־Supabase מוגדר). באתר הדף עובר ל־Google וחוזר; באפליקציית האנדרואיד Google לא מאפשרת כניסה בתוך ה־WebView, ולכן נפתח הדפדפן של הטלפון ו־Supabase מחזיר לאפליקציה דרך הקישור `com.baktana.english://auth-callback` (`src/lib/google-auth.ts`).
+בנוסף לאימייל וסיסמה יש כפתור **"המשך עם Google"** במסך ההתחברות (רק כש־Supabase מוגדר). באתר הדף עובר ל־Google וחוזר; באפליקציית האנדרואיד Google לא מאפשרת כניסה בתוך ה־WebView, ולכן נפתח הדפדפן של הטלפון ו־Supabase מחזיר לאפליקציה דרך הקישור `<applicationId>://auth-callback` – `com.baktana.english://auth-callback` לגרסת Play ו־`com.spourt.english://auth-callback` ל־APK להורדה (`src/lib/google-auth.ts`).
 
 הגדרה חד־פעמית (לא בקוד):
 
 1. **Google Cloud Console** ← APIs & Services ← **OAuth consent screen**: שם האפליקציה, מייל תמיכה, ובסוף **Publish app** (In production). בלי זה רק משתמשי בדיקה יכולים להיכנס.
 2. אותו מקום ← **Credentials** ← Create credentials ← **OAuth client ID** ← סוג **Web application**. ב־**Authorized redirect URIs** מדביקים את `https://<מזהה הפרויקט>.supabase.co/auth/v1/callback` (מופיע ב־Supabase ליד ספק Google). שומרים Client ID ו־Client secret.
 3. **Supabase** ← Authentication ← Sign In / Providers ← **Google** ← Enable ← מדביקים Client ID ו־Client secret ← Save.
-4. **Supabase** ← Authentication ← URL Configuration ← **Redirect URLs** ← מוסיפים `com.baktana.english://auth-callback` (לאפליקציה). כתובות האתר כבר ברשימה מהשלב הראשון.
+4. **Supabase** ← Authentication ← URL Configuration ← **Redirect URLs** ← מוסיפים `com.baktana.english://auth-callback` ו־`com.spourt.english://auth-callback` (לשתי גרסאות האפליקציה). כתובות האתר כבר ברשימה מהשלב הראשון.
 5. מריצים שוב את `supabase/schema.sql` (בטוח): הטריגר `handle_new_user` לוקח עכשיו את השם מחשבון Google כשאין שם תצוגה.
 
 מי שנרשם כבר עם אימייל וסיסמה ונכנס עם Google באותה כתובת מקבל אותו חשבון (Supabase מחבר אותם כי Google מאמתת את המייל). חשבון שנוצר רק עם Google אין לו סיסמה, ולכן מחיקת החשבון לא מבקשת סיסמה.

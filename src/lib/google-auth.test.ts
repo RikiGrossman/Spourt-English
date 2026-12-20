@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOOGLE_APP_REDIRECT, isGoogleReturn, parseGoogleCallback } from './google-auth';
+import { GOOGLE_APP_REDIRECT, SIDELOAD_APP_REDIRECT, isGoogleReturn, parseGoogleCallback } from './google-auth';
 
 describe('parseGoogleCallback', () => {
   it('reads the code from the app link', () => {
@@ -10,6 +10,11 @@ describe('parseGoogleCallback', () => {
     const cb = parseGoogleCallback(`${GOOGLE_APP_REDIRECT}?error=access_denied&error_description=User+denied`);
     expect(cb?.code).toBeNull();
     expect(cb?.error).toBe('User denied');
+  });
+
+  it('reads the link of the sideload edition with its own scheme', () => {
+    expect(parseGoogleCallback(`${SIDELOAD_APP_REDIRECT}?code=xyz`, SIDELOAD_APP_REDIRECT)).toEqual({ code: 'xyz', error: null });
+    expect(parseGoogleCallback(`${SIDELOAD_APP_REDIRECT}?code=xyz`)).toBeNull();
   });
 
   it('ignores other links', () => {
