@@ -50,11 +50,15 @@ import {
   rewardUnitTest,
   useGems,
   type GameId,
+  type GemState,
   type Reward,
 } from './lib/gems';
 import { DailyRewards } from './components/DailyRewards';
 import { PetBubble, PetCard } from './components/pet/PetCard';
 import { PetScreen } from './components/pet/PetScreen';
+import { DailyGoalCard } from './components/LearningPath';
+import { useExtrasSync } from './lib/extras';
+import { helpProject, rushProject, settleHome, startProject, toggleOutfit } from './lib/pet-home';
 import {
   adoptPet,
   applyDesign,
@@ -70,6 +74,7 @@ import {
   toggleAccessory,
   usePet,
   type Milestones,
+  type PetState,
 } from './lib/pet';
 import { Shop } from './components/Shop';
 import { Arcade } from './components/Arcade';
@@ -110,8 +115,8 @@ import { useProgress } from './lib/store';
 import { useAppUpdate } from './lib/update';
 import type { Exercise, Unit } from './types';
 
-/** 'pet' is opened from the path, not from the bottom bar. */
-type Tab = 'path' | 'arcade' | 'shop' | 'league' | 'call' | 'profile' | 'pet';
+/** 'today' is the home screen; 'pet' is opened from it, not from the bottom bar. */
+type Tab = 'today' | 'path' | 'arcade' | 'shop' | 'league' | 'call' | 'profile' | 'pet';
 
 /** Where a sign-up started, reported with `signup_complete`. */
 type AuthFrom = 'prompt' | 'profile' | 'onboarding';
@@ -160,7 +165,8 @@ interface IntroState {
 }
 
 const ALL_TABS: { name: Exclude<Tab, 'pet'>; icon: string; label: string }[] = [
-  { name: 'path', icon: '🏠', label: 'לימוד' },
+  { name: 'today', icon: '🏠', label: 'היום שלי' },
+  { name: 'path', icon: '🗺️', label: 'לימוד' },
   { name: 'arcade', icon: '🎮', label: 'משחקים' },
   { name: 'shop', icon: '💎', label: 'חנות' },
   { name: 'league', icon: '🏆', label: 'ליגה' },
@@ -211,9 +217,20 @@ function Screens() {
   const srs = useSrs(progress, account.user !== null);
   const { gems, update: updateGems, reset: resetGems } = useGems();
   const { pet, update: updatePet } = usePet();
+  const setGemsFromAccount = useCallback((g: GemState) => updateGems(() => g), [updateGems]);
+  const setPetFromAccount = useCallback((p: PetState | null) => updatePet(() => p), [updatePet]);
+  // Backs the gems and the pet up to the account (and restores them on a new phone or a reinstall).
+  useExtrasSync({
+    signedIn: account.user !== null,
+    gems,
+    pet,
+    setGems: setGemsFromAccount,
+    setPet: setPetFromAccount,
+    client: api,
+  });
   /** Days a streak freeze covered since the app opened (shown once on the path). */
   const [frozeDays, setFrozeDays] = useState(0);
-  const [screen, setScreen] = useState<Screen>({ name: 'path' });
+  const [screen, setScreen] = useState<Screen>({ name: 'today' });
   const [intro, setIntro] = useState<IntroState | null>(null);
   /** An invite code from a `?join=` link, until the learner joins (or signs in to join). */
   const [joinCode, setJoinCode] = useState<string | null>(null);
@@ -248,6 +265,26 @@ function Screens() {
     // Only the milestones themselves call for growing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pet !== null, milestones.xp, milestones.lessons, milestones.streak]);
+
+  // The home project finishes by the clock, even if the app was closed meanwhile.
+  const [homeNotice, setHomeNotice] = useState<string | null>(null);
+  const building = pet?.home.project?.id ?? null;
+  useEffect(() => {
+    if (!building) return;
+    const tick = () => {
+      const settled = pet ? settleHome(pet.home) : null;
+      if (!settled?.finished) return;
+      const item = settled.finished;
+      updatePet((p) => (p ? { ...p, home: settleHome(p.home).home } : p));
+      setHomeNotice(`${item.icon} ${item.name} מוכן! ${pet!.name} מזמינה אתכם לראות`);
+      sounds.gem();
+    };
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+    // The pet object changes with every update; only a new project needs a new timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [building]);
 
   useEffect(() => {
     if (appOpenSent) return;
@@ -377,7 +414,8 @@ function Screens() {
     if (!pet) return { rewards: [] as Reward[], gems: 0, line: null };
     const grown = growPet(pet, { xp: after.xp, lessons: lessonsCompleted(after), streak: visibleStreak(after) });
     const challenge = recordChallenge(grown.pet, { kind, flawless, xpToday: after.xpToday }, after.xp);
-    updatePet(() => challenge.pet);
+    // The builders work faster with every finished lesson.
+    updatePet(() => ({ ...challenge.pet, home: helpProject(challenge.pet.home) }));
     const rewards: Reward[] = [];
     if (grown.gems) {
       const label = grown.evolvedTo === 1 ? `${pet.name} בקעה מהביצה!` : `${pet.name} התפתחה!`;
@@ -766,7 +804,19 @@ function Screens() {
             🧊 הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו תורכם!
           </p>
         )}
-        {screen.name === 'path' && (
+        {screen.name === 'today' && <h1 className="today-title">היום שלי</h1>}
+        {screen.name === 'today' && (
+          <button type="button" className="btn primary today-continue" onClick={() => setScreen({ name: 'path' })}>
+            📖 המשיכו ללמוד
+          </button>
+        )}
+        {screen.name === 'today' && frozeDays > 0 && (
+          <p className="freeze-banner pop" role="status">
+            🧊 הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו תורכם!
+          </p>
+        )}
+        {screen.name === 'today' && <DailyGoalCard progress={progress} due={srs.due} onReview={startReview} />}
+        {screen.name === 'today' && (
           <DailyRewards
             gems={gems}
             today={today}
@@ -779,13 +829,17 @@ function Screens() {
             }}
           />
         )}
-        {screen.name === 'path' && (
+        {screen.name === 'today' && (
           <PetCard
             pet={pet}
             xp={progress.xp}
             streak={streak}
             practicedToday={practicedToday}
-            onOpen={() => setScreen({ name: 'pet' })}
+            notice={homeNotice}
+            onOpen={() => {
+              setHomeNotice(null);
+              setScreen({ name: 'pet' });
+            }}
           />
         )}
         {screen.name === 'pet' && (
@@ -796,6 +850,23 @@ function Screens() {
             practicedToday={practicedToday}
             today={today}
             premium={premium}
+            gems={gems.gems}
+            onStartProject={(id) => {
+              if (!pet) return;
+              const started = startProject(pet.home, id, gems.gems, stageFor(progress.xp) > 0);
+              if (!started) return;
+              updateGems((s) => ({ ...s, gems: s.gems - started.cost }));
+              updatePet((p) => (p ? { ...p, home: started.home } : p));
+            }}
+            onRushProject={() => {
+              if (!pet) return;
+              const rushed = rushProject(pet.home, gems.gems);
+              if (!rushed) return;
+              sounds.gem();
+              updateGems((s) => ({ ...s, gems: s.gems - rushed.cost }));
+              updatePet((p) => (p ? { ...p, home: rushed.home } : p));
+            }}
+            onWear={(id) => updatePet((p) => (p ? { ...p, home: toggleOutfit(p.home, id) } : p))}
             canDesignWithAi={CALLS_ENABLED && account.user !== null}
             onAdopt={(species, name) => {
               const adopted = adoptPet(species, name);

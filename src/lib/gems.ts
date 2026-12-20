@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dateKey, shiftDateKey, type Progress } from './progress';
 import type { Rng } from './random';
+import { readWithLegacy } from './legacy-keys';
 
 export const GEMS_KEY = 'spourt-english:gems:v1';
 
@@ -336,7 +337,7 @@ export function applyStreakFreeze(
 
 function load(): GemState {
   try {
-    return parseGems(localStorage.getItem(GEMS_KEY));
+    return parseGems(readWithLegacy(GEMS_KEY));
   } catch {
     return initialGems();
   }

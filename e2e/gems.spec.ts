@@ -17,7 +17,11 @@ test('the daily chest, a lesson and the shop', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFresh(page);
 
-  // The chest opens once a day.
+  // The chest opens once a day, on the "today" screen.
+  await page
+    .locator('.bottom-nav')
+    .getByRole('button', { name: /היום שלי/ })
+    .click();
   const chest = page.getByRole('button', { name: 'פתיחת התיבה היומית' });
   await chest.scrollIntoViewIfNeeded();
   await shot(page, '1-path');
@@ -29,12 +33,17 @@ test('the daily chest, a lesson and the shop', async ({ page }) => {
   expect(afterChest).toBeGreaterThanOrEqual(5);
 
   // A finished lesson pays gems and lists what they were for.
+  await page.locator('.bottom-nav').getByRole('button', { name: /לימוד/ }).click();
   await openLesson(page, 'u1l1');
   await finishLesson(page, lesson('u1l1'));
   await expect(page.locator('.stat-card.gems')).toBeVisible();
   await expect(page.locator('.reward-list')).toContainText('שיעור הושלם');
   await shot(page, '2-complete');
   await page.getByRole('button', { name: 'המשך' }).click();
+  await page
+    .locator('.bottom-nav')
+    .getByRole('button', { name: /היום שלי/ })
+    .click();
   await expect(page.locator('.quests li.done')).not.toHaveCount(0);
 
   // The shop: buying bonus hearts raises the hearts in the top bar.

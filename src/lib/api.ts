@@ -1,3 +1,4 @@
+import type { ExtrasDoc } from './extras';
 import type {
   ApiError,
   AuthResponse,
@@ -154,6 +155,13 @@ const restApi = {
   cancelDuel: (id: string) => request<void>('DELETE', `/duels/${encodeURIComponent(id)}`, undefined, true),
   /** Shares the learner's pet with their groups; null stops sharing. */
   setPet: (pet: PetBadge | null) => request<void>('PUT', '/me/pet', { pet } satisfies SetPetRequest, true),
+  /** The gems and pet backup lives only in the Supabase backend (src/lib/extras.ts). */
+  getExtras: async (): Promise<ExtrasDoc | null> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  putExtras: async (): Promise<void> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
   /** Tokens are stateless – signing out only forgets the stored one (see clearAuth). */
   signOut: async () => {},
 };

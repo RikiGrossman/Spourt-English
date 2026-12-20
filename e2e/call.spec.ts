@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { CallStatusResponse, CallTurnRequest, CallTurnResponse } from '../shared/call';
-import { AUTH_KEY, openFresh, recordSpeech, seedProgress } from './helpers';
+import { AUTH_KEY, openFresh, recordSpeech, seedProgress, toPath } from './helpers';
 
 /**
  * AI video call: the status and turn endpoints are mocked, and the learner types (recordSpeech()
@@ -46,6 +46,7 @@ async function openSignedIn(page: Page, status: CallStatusResponse) {
   await seedProgress(page, {});
   await recordSpeech(page);
   await page.goto('/');
+  await toPath(page);
   await expect(page.locator('.path')).toBeVisible();
   return { token: auth.token as string, statusAuth };
 }

@@ -43,11 +43,51 @@ export function offerPlacement(progress: Progress): boolean {
   return !course.slice(1).some((unit) => unit.lessons.some((l) => (progress.completed[l.id] ?? 0) > 0));
 }
 
-export function LearningPath({ progress, due, onStart, onReview, onIntro, onPlacement, onUnitTest }: Props) {
-  const current = currentLessonId(progress);
+interface DailyGoalProps {
+  progress: Progress;
+  due: number;
+  onReview: () => void;
+}
+
+/** Today's XP goal and the review/practice button; shown on the "today" screen and at the top of the path. */
+export function DailyGoalCard({ progress, due, onReview }: DailyGoalProps) {
   const goal = dailyGoalOf(progress);
   const goalPercent = Math.min(100, (progress.xpToday / goal) * 100);
   const review = reviewButtonState(due, canPractice(progress));
+  return (
+    <section className="today-card">
+      <div className="today-goal">
+        <div className="today-head">
+          <strong>🎯 יעד יומי</strong>
+          <span className="muted" dir="ltr">
+            {Math.min(progress.xpToday, goal)}/{goal} XP
+          </span>
+        </div>
+        <div className="progress-track small" aria-hidden="true">
+          <div className="progress-fill gold" style={{ width: `${goalPercent}%` }} />
+        </div>
+      </div>
+      <button
+        type="button"
+        className="btn secondary practice-btn"
+        onClick={onReview}
+        disabled={review.disabled}
+        title={
+          review.disabled
+            ? 'סיימו שיעור כדי לפתוח תרגול'
+            : due > 0
+              ? 'חזרה על מילים ומשפטים שהגיע זמנם'
+              : 'חזרה על שיעורים שסיימתם'
+        }
+      >
+        {review.label}
+      </button>
+    </section>
+  );
+}
+
+export function LearningPath({ progress, due, onStart, onReview, onIntro, onPlacement, onUnitTest }: Props) {
+  const current = currentLessonId(progress);
   const currentRef = useRef<HTMLDivElement>(null);
 
   // Bring the lesson to continue with into view when the path opens.
@@ -57,7 +97,7 @@ export function LearningPath({ progress, due, onStart, onReview, onIntro, onPlac
 
   return (
     <div className="path">
-      {review.pinned && <ReviewCard due={due} onReview={onReview} />}
+      {reviewButtonState(due, canPractice(progress)).pinned && <ReviewCard due={due} onReview={onReview} />}
       {onPlacement && offerPlacement(progress) && (
         <section className="placement-card">
           <p>
@@ -70,34 +110,7 @@ export function LearningPath({ progress, due, onStart, onReview, onIntro, onPlac
           </button>
         </section>
       )}
-      <section className="today-card">
-        <div className="today-goal">
-          <div className="today-head">
-            <strong>🎯 יעד יומי</strong>
-            <span className="muted" dir="ltr">
-              {Math.min(progress.xpToday, goal)}/{goal} XP
-            </span>
-          </div>
-          <div className="progress-track small" aria-hidden="true">
-            <div className="progress-fill gold" style={{ width: `${goalPercent}%` }} />
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn secondary practice-btn"
-          onClick={onReview}
-          disabled={review.disabled}
-          title={
-            review.disabled
-              ? 'סיימו שיעור כדי לפתוח תרגול'
-              : due > 0
-                ? 'חזרה על מילים ומשפטים שהגיע זמנם'
-                : 'חזרה על שיעורים שסיימתם'
-          }
-        >
-          {review.label}
-        </button>
-      </section>
+      <DailyGoalCard progress={progress} due={due} onReview={onReview} />
 
       {course.map((unit) => (
         <section key={unit.id} className="unit">
