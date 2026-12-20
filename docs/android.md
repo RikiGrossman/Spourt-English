@@ -62,4 +62,4 @@ cd android && ./gradlew assembleSideloadDebug
 ```
 
 האייקונים ומסך הפתיחה נוצרו מהקבצים ב־`assets/` (שמרונדרים מהלוגו ב־`public/icons/` עם `node tools/render-icons.mjs`) עם
-`npx @capacitor/assets generate --android --iconBackgroundColor '#dbeafe' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#131f24'`.
+`npx @capacitor/assets generate --android --iconBackgroundColor '#1f7cf2' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#131f24'`.
