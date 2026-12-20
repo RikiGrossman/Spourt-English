@@ -1,3 +1,4 @@
+import type { ExtrasDoc } from './extras';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   AuthResponse,
@@ -471,6 +472,30 @@ export function createCloudApi(getClient: () => Promise<SupabaseClient>) {
       await userId(client);
       const { error } = await client.rpc('cancel_duel', { did: id });
       if (error) throw duelError(error);
+    },
+
+    /** The account's backup of the gems and the pet (public.extras), or null when there is none yet. */
+    async getExtras(): Promise<ExtrasDoc | null> {
+      const client = await getClient();
+      const id = await userId(client);
+      const { data, error } = await client.from('extras').select('data, updated').eq('user_id', id).maybeSingle();
+      if (error) throw cloudError(error);
+      if (!data) return null;
+      const row = data as { data: { gems?: unknown; pet?: unknown } | null; updated: number | string };
+      return { gems: row.data?.gems ?? null, pet: row.data?.pet ?? null, updated: Number(row.updated) || 0 };
+    },
+
+    /** Replaces the account's backup of the gems and the pet. */
+    async putExtras(doc: ExtrasDoc): Promise<void> {
+      const client = await getClient();
+      const id = await userId(client);
+      const { error } = await client.from('extras').upsert({
+        user_id: id,
+        data: { gems: doc.gems, pet: doc.pet },
+        updated: Math.max(0, Math.floor(doc.updated)),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw cloudError(error);
     },
 
     /** Shares the learner's pet with their groups (PUT /api/me/pet); RLS lets learners edit their own profile. */

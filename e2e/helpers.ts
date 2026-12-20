@@ -74,7 +74,15 @@ export async function openFresh(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'בואו נתחיל' }).click();
   await page.getByRole('button', { name: 'המשך' }).click();
+  await toPath(page);
   await expect(page.locator('.path')).toBeVisible();
+}
+
+/** The app opens on "היום שלי"; this moves to the learning path tab (no-op while onboarding hides the tabs). */
+export async function toPath(page: Page) {
+  const tabBtn = page.locator('.bottom-nav').getByRole('button', { name: /לימוד/ });
+  await tabBtn.waitFor({ state: 'visible', timeout: 3000 }).catch(() => undefined);
+  if (await tabBtn.isVisible()) await tabBtn.click();
 }
 
 /** Seeds local progress before the app loads (the page must not be open yet). */

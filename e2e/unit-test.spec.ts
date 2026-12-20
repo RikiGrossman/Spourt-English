@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { course } from '../src/data/course';
-import { answer, localProgress, next, recordSpeech, seedProgress } from './helpers';
+import { answer, localProgress, next, recordSpeech, seedProgress, toPath } from './helpers';
 
 const UNIT = course[0];
 
@@ -27,6 +27,7 @@ async function openUnitTest(page: Page) {
   await recordSpeech(page);
   await seedProgress(page, { completed: Object.fromEntries(UNIT.lessons.map((l) => [l.id, 1])) });
   await page.goto('/');
+  await toPath(page);
   await page.getByRole('button', { name: 'מבחן יחידה', exact: true }).first().click();
   await expect(page.locator('.practice-badge')).toHaveText('🏆 מבחן יחידה');
 }
@@ -35,6 +36,7 @@ test('the unit test is locked until every lesson of the unit is done', async ({ 
   await recordSpeech(page);
   await seedProgress(page, { completed: { [UNIT.lessons[0].id]: 1 } });
   await page.goto('/');
+  await toPath(page);
   await expect(page.getByRole('button', { name: /מבחן יחידה \(נעול/ }).first()).toBeDisabled();
 });
 
