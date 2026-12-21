@@ -92,7 +92,9 @@ import {
   visibleStreak,
   type Progress,
 } from './lib/progress';
-import { syncReminders } from './lib/reminders';
+import { remindersNative, syncReminders } from './lib/reminders';
+import { loadReminderOffered, saveReminderOffered, shouldOfferReminder } from './lib/reminder-offer';
+import { ReminderOffer } from './components/ReminderOffer';
 import { applyPlacement, placementDone, placementQuestions, unitsPassed } from './lib/placement';
 import { QuizScreen } from './components/QuizScreen';
 import { PlacementResult } from './components/PlacementResult';
@@ -216,6 +218,7 @@ export default function App() {
 function Screens() {
   const { progress, update, reset } = useProgress();
   const { settings, change: changeSettings } = useSettings();
+  const [reminderOffered, setReminderOffered] = useState(loadReminderOffered);
   const account = useAccount(progress, update);
   const srs = useSrs(progress, account.user !== null);
   const { gems, update: updateGems, reset: resetGems } = useGems();
@@ -655,7 +658,7 @@ function Screens() {
         pet={pet && screen.petLine && <PetBubble pet={pet} xp={progress.xp} line={screen.petLine} />}
         onContinue={() => setScreen({ name: 'path' })}
         signupPrompt={
-          signup && (
+          signup ? (
             <SignupPrompt
               onAccept={() => {
                 track({ name: 'signup_prompt_accepted', props: { ...signup } });
@@ -667,6 +670,27 @@ function Screens() {
                 setScreen({ ...screen, signup: null });
               }}
             />
+          ) : (
+            screen.kind === 'lesson' &&
+            shouldOfferReminder({
+              native: remindersNative,
+              reminderOn: settings.reminder,
+              offered: reminderOffered,
+              lessonsCompleted: lessonsCompleted(progress),
+            }) && (
+              <ReminderOffer
+                time={settings.reminderTime}
+                onAccept={() => {
+                  changeSettings({ reminder: true });
+                  saveReminderOffered();
+                  setReminderOffered(true);
+                }}
+                onDismiss={() => {
+                  saveReminderOffered();
+                  setReminderOffered(true);
+                }}
+              />
+            )
           )
         }
       />
