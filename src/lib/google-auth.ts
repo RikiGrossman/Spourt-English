@@ -66,6 +66,8 @@ export function parseGoogleCallback(url: string, prefix = GOOGLE_APP_REDIRECT): 
 /** True when the web page was just opened by Supabase after Google sign-in (tokens or an error in the hash). */
 export function isGoogleReturn(hash: string): boolean {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
+  // A password-reset email link also carries an access token (type=recovery): that is the reset screen's, not Google's.
+  if (params.get('type') === 'recovery') return false;
   return params.has('access_token') || (params.has('error') && params.has('error_description'));
 }
 
