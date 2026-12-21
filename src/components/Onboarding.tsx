@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { PRIVACY_URL, TERMS_URL } from '../lib/config';
 import { GOAL_OPTIONS } from '../lib/goals';
 import { DAILY_GOAL_XP } from '../lib/progress';
+import { Icon } from './Icon';
+
+/** How much English the learner says they know: 'some' goes on to the placement test. */
+export type StartLevel = 'new' | 'some';
 
 interface Props {
-  onDone: (dailyGoal: number) => void;
+  onDone: (dailyGoal: number, level: StartLevel) => void;
   /** Omitted when accounts are disabled (static deploy). */
   onSignIn?: () => void;
 }
 
-/** First-run flow: a welcome screen, then picking a daily XP goal. */
+/** First-run flow: a welcome screen, picking a daily XP goal, then where to start. */
 export function Onboarding({ onDone, onSignIn }: Props) {
-  const [step, setStep] = useState<'welcome' | 'goal'>('welcome');
+  const [step, setStep] = useState<'welcome' | 'goal' | 'level'>('welcome');
   const [goal, setGoal] = useState(DAILY_GOAL_XP);
 
   if (step === 'welcome') {
@@ -23,9 +27,15 @@ export function Onboarding({ onDone, onSignIn }: Props) {
         </h1>
         <p className="lead">לומדים אנגלית בכמה דקות ביום – בחינם, בכיף ובעברית.</p>
         <ul className="features">
-          <li>🎯 שיעורים קצרים שנפתחים אחד אחרי השני</li>
-          <li>🔊 שומעים כל מילה במבטא אמריקאי</li>
-          <li>🔥 רצף ימים, נקודות XP{onSignIn && ' וליגה שבועית'}</li>
+          <li>
+            <Icon name="target" /> שיעורים קצרים שנפתחים אחד אחרי השני
+          </li>
+          <li>
+            <Icon name="volume-2" /> שומעים כל מילה במבטא אמריקאי
+          </li>
+          <li>
+            <Icon name="flame" /> רצף ימים, נקודות XP{onSignIn && ' וליגה שבועית'}
+          </li>
         </ul>
         <p className="privacy-note">אנחנו אוספים נתוני שימוש אנונימיים כדי לשפר את הקורס. אפשר לכבות בפרופיל.</p>
         <p className="legal-note">
@@ -48,6 +58,29 @@ export function Onboarding({ onDone, onSignIn }: Props) {
               כבר יש לי חשבון
             </button>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'level') {
+    return (
+      <div className="onboarding">
+        <h1>כמה אנגלית אתם כבר יודעים?</h1>
+        <p className="lead">כדי שנתחיל מהמקום הנכון.</p>
+        <div className="goal-options">
+          <button type="button" className="goal-option level-option" onClick={() => onDone(goal, 'new')} autoFocus>
+            <span className="goal-label">
+              <Icon name="sprout" /> מתחילים מאפס
+            </span>
+            <span className="goal-hint">מתחילים מהשיעור הראשון</span>
+          </button>
+          <button type="button" className="goal-option level-option" onClick={() => onDone(goal, 'some')}>
+            <span className="goal-label">
+              <Icon name="book-open" /> כבר יודעים קצת
+            </span>
+            <span className="goal-hint">מבחן מיקום קצר מדלג על מה שכבר יודעים</span>
+          </button>
         </div>
       </div>
     );
@@ -76,7 +109,7 @@ export function Onboarding({ onDone, onSignIn }: Props) {
         ))}
       </div>
       <div className="onboarding-actions">
-        <button type="button" className="btn primary" onClick={() => onDone(goal)}>
+        <button type="button" className="btn primary" onClick={() => setStep('level')}>
           המשך
         </button>
       </div>

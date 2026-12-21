@@ -34,8 +34,10 @@ const pageErrors = (page: Page) => {
   return errors;
 };
 
-async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל') {
-  await page.locator('.bottom-nav').getByRole('button', { name }).click();
+async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל' | 'היום שלי') {
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  if (name === 'פרופיל') await page.getByRole('button', { name: 'לפרופיל' }).click();
+  else await page.locator('.bottom-nav').getByRole('button', { name }).click();
 }
 
 const queuedEvents = (page: Page): Promise<AnalyticsEvent[] | null> =>
@@ -48,24 +50,22 @@ function lessonsThrough(...ids: string[]): Lesson {
 }
 
 test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
-  test('US-R1 AC2: 2 items due → "🧠 חזרה (2)" without a pinned card', async ({ page }) => {
+  test('US-R1 AC2: 2 items due → "חזרה (2)" without a pinned card', async ({ page }) => {
     await recordSpeech(page);
     await seedProgress(page, { completed: { u1l1: 1 }, xp: 15 });
     await seedSrs(page, L1.words.slice(0, 2).map(wordKey));
     await page.goto('/');
-    await toPath(page);
-    await expect(page.locator('.practice-btn')).toHaveText('🧠 חזרה (2)');
+    await expect(page.locator('.practice-btn')).toHaveText('חזרה (2)');
     await expect(page.locator('.practice-btn')).toBeEnabled();
     await expect(page.locator('.review-card')).toHaveCount(0);
   });
 
-  test('US-R1 AC1: nothing due and a completed lesson → "💪 תרגול", enabled, no card', async ({ page }) => {
+  test('US-R1 AC1: nothing due and a completed lesson → "תרגול", enabled, no card', async ({ page }) => {
     await recordSpeech(page);
     await seedProgress(page, { completed: { u1l1: 1 }, xp: 15 });
     await seedSrs(page, L1.words.map(wordKey), { box: 2, dueInDays: 3 });
     await page.goto('/');
-    await toPath(page);
-    await expect(page.locator('.practice-btn')).toHaveText('💪 תרגול');
+    await expect(page.locator('.practice-btn')).toHaveText('תרגול');
     await expect(page.locator('.practice-btn')).toBeEnabled();
     await expect(page.locator('.review-card')).toHaveCount(0);
   });
@@ -80,11 +80,11 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     const due = L1.words.slice(0, 3).map(wordKey);
     await seedSrs(page, due);
     await page.goto('/');
+    await expect(page.locator('.practice-btn')).toHaveText('חזרה (3)');
     await toPath(page);
 
     const card = page.locator('.review-card');
-    await expect(card).toContainText('יש לך 3 מילים ומשפטים לחזרה');
-    await expect(page.locator('.practice-btn')).toHaveText('🧠 חזרה (3)');
+    await expect(card).toContainText('יש לכם 3 מילים ומשפטים לחזרה');
     await card.getByRole('button', { name: 'לחזרה' }).click();
     await expect(page.locator('.lesson-header .practice-badge')).toBeVisible();
     await finishLesson(page, L1);
@@ -109,7 +109,6 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     await seedProgress(page, { completed: { u1l1: 1 }, xp: 15 });
     await page.addInitScript((key) => localStorage.setItem(key, '{not json'), SRS_KEY);
     await page.goto('/');
-    await toPath(page);
     await expect(page.locator('.practice-btn')).toBeEnabled();
     await page.locator('.practice-btn').click();
     await finishLesson(page, L1);
@@ -136,7 +135,6 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
       };
     }, SRS_KEY);
     await page.goto('/');
-    await toPath(page);
     await expect(page.locator('.practice-btn')).toBeEnabled();
     await page.locator('.practice-btn').click();
     await finishLesson(page, L1);
@@ -259,11 +257,13 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     await page.getByRole('button', { name: 'איפוס התקדמות' }).click();
     await page.getByRole('button', { name: 'בואו נתחיל' }).click();
     await page.getByRole('button', { name: 'המשך' }).click();
+    await page.getByRole('button', { name: /מתחילים מאפס/ }).click();
     await tab(page, 'לימוד');
     await expect(page.locator('.path')).toBeVisible();
-    // US-R1 AC4 after a reset: it used to offer "🧠 חזרה (5)" for words of a lesson that is no longer done.
-    await expect(page.locator('.practice-btn')).toBeDisabled();
+    // US-R1 AC4 after a reset: it used to offer "חזרה (5)" for words of a lesson that is no longer done.
     await expect(page.locator('.review-card')).toHaveCount(0);
+    await tab(page, 'היום שלי');
+    await expect(page.locator('.practice-btn')).toBeDisabled();
     expect((await localSrs(page))?.items).toEqual({});
   });
 });
@@ -302,7 +302,6 @@ test.describe('v2 analytics and sign-up offer (US-T1, US-S1)', () => {
     await recordSpeech(page);
     await seedProgress(page, { completed: { u1l1: 1 }, xp: 15 });
     await page.goto('/');
-    await toPath(page);
     await page.locator('.practice-btn').click();
     await finishLesson(page, lessonsThrough('u1l1'));
     await expect(page.locator('.lesson-complete h2')).toBeVisible();

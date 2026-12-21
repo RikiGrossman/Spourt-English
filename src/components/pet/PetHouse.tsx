@@ -16,6 +16,7 @@ import {
 } from '../../lib/pet-home';
 import type { PetState } from '../../lib/pet';
 import { PetAvatar } from './PetAvatar';
+import { Icon } from '../Icon';
 
 /** Re-renders every `ms` so countdowns stay fresh. */
 export function useNow(ms = 20_000): number {
@@ -55,7 +56,9 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
 
   return (
     <section className="pet-home" aria-label={`הבית של ${pet.name}`}>
-      <h3>🏠 הבית של {pet.name}</h3>
+      <h3>
+        <Icon name="house" /> הבית של {pet.name}
+      </h3>
       <div className={`home-scene${house ? ` level-${house.id}` : ''}`}>
         <div className="home-sky" aria-hidden="true" />
         <div className="home-ground" aria-hidden="true" />
@@ -103,7 +106,7 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
             כל שיעור או חזרה מקצרים את הבנייה ב־{HELP_MINUTES} דקות. אפשר גם להאיץ ביהלומים.
           </p>
           <button type="button" className="btn secondary" disabled={gems < rushCost(home, now)} onClick={onRush}>
-            ⚡ האצה · 💎 {rushCost(home, now)}
+            <Icon name="zap" /> האצה · <Icon name="gem" /> {rushCost(home, now)}
           </button>
         </div>
       )}
@@ -121,7 +124,7 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
               return (
                 <li key={item.id} className={`home-item${built ? ' built' : ''}${building ? ' building' : ''}`}>
                   <span className="home-item-icon" aria-hidden="true">
-                    {block === 'locked' ? '🔒' : item.icon}
+                    {block === 'locked' ? <Icon name="lock" /> : item.icon}
                   </span>
                   <span className="home-item-text">
                     <strong>{item.name}</strong>
@@ -142,14 +145,20 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
                       aria-pressed={worn}
                       onClick={() => onWear(item.id)}
                     >
-                      {worn ? <>✓ לובשת</> : 'ללבוש'}
+                      {worn ? (
+                        <>
+                          <Icon name="check" /> לובשת
+                        </>
+                      ) : (
+                        'ללבוש'
+                      )}
                     </button>
                   ) : built ? (
-                    '✅'
+                    <Icon name="circle-check" />
                   ) : building ? (
-                    '⏳'
+                    <Icon name="hourglass" />
                   ) : block === 'locked' ? (
-                    '🔒'
+                    <Icon name="lock" />
                   ) : (
                     <button
                       type="button"
@@ -159,7 +168,7 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
                       aria-label={`לבנות ${item.name}, ${item.gems} יהלומים, ${formatDuration(item.minutes)}`}
                       onClick={() => onStart(item.id)}
                     >
-                      💎 {item.gems}
+                      <Icon name="gem" /> {item.gems}
                     </button>
                   )}
                 </li>

@@ -29,6 +29,10 @@ describe('isGoogleReturn', () => {
     expect(isGoogleReturn('#error=access_denied&error_description=denied')).toBe(true);
   });
 
+  it('is false for a password-reset email link, which also carries an access token', () => {
+    expect(isGoogleReturn('#access_token=x&refresh_token=y&token_type=bearer&type=recovery')).toBe(false);
+  });
+
   it('is false for an ordinary page', () => {
     expect(isGoogleReturn('')).toBe(false);
     expect(isGoogleReturn('#/lesson')).toBe(false);

@@ -162,6 +162,13 @@ const restApi = {
   putExtras: async (): Promise<void> => {
     throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
   },
+  /** Password reset needs email, which only the Supabase backend sends (PASSWORD_RESET hides the link). */
+  requestPasswordReset: async (_email: string): Promise<void> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  setNewPassword: async (_password: string): Promise<AuthResponse> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
   /** Tokens are stateless – signing out only forgets the stored one (see clearAuth). */
   signOut: async () => {},
 };

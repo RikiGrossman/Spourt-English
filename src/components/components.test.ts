@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validateAuth } from './AuthScreen';
-import { reviewButtonState } from './LearningPath';
+import { validateNewPassword } from './ResetPassword';
+import { isPasswordRecoveryLink } from '../lib/config';
+import { reviewButtonState, trailPath } from './LearningPath';
 import { itemAnswers, lessonResult } from './LessonScreen';
 import { parseRichTip } from './RichTip';
 import type { Exercise } from '../types';
@@ -24,6 +26,11 @@ describe('validateAuth', () => {
   });
 
   // Regression: the form accepted 6–7 character passwords that the server rejects (US-A1 AC1/AC3).
+  it('asks only for a valid email when requesting a password reset', () => {
+    expect(validateAuth('forgot', 'a@b.co', '', '')).toBeNull();
+    expect(validateAuth('forgot', 'not-an-email', '', '')).not.toBeNull();
+  });
+
   it('requires the same 8-character minimum as the server', () => {
     expect(validateAuth('register', 'a@b.co', '1234567', 'רון')).toMatch(/8/);
     expect(validateAuth('register', 'a@b.co', '12345678', 'רון')).toBeNull();
@@ -31,17 +38,17 @@ describe('validateAuth', () => {
 });
 
 describe('reviewButtonState (US-R1)', () => {
-  it('AC1: nothing due and a completed lesson → "💪 תרגול", enabled, no card', () => {
-    expect(reviewButtonState(0, true)).toEqual({ label: '💪 תרגול', disabled: false, pinned: false });
+  it('AC1: nothing due and a completed lesson → "תרגול", enabled, no card', () => {
+    expect(reviewButtonState(0, true)).toEqual({ icon: 'dumbbell', label: 'תרגול', disabled: false, pinned: false });
   });
 
-  it('AC2: 2 due → "🧠 חזרה (2)" without a pinned card', () => {
-    expect(reviewButtonState(2, true)).toEqual({ label: '🧠 חזרה (2)', disabled: false, pinned: false });
+  it('AC2: 2 due → "חזרה (2)" without a pinned card', () => {
+    expect(reviewButtonState(2, true)).toEqual({ icon: 'brain', label: 'חזרה (2)', disabled: false, pinned: false });
   });
 
   it('AC3: 3 or more due → the card is pinned', () => {
     expect(reviewButtonState(3, true).pinned).toBe(true);
-    expect(reviewButtonState(12, true)).toMatchObject({ label: '🧠 חזרה (12)', pinned: true });
+    expect(reviewButtonState(12, true)).toMatchObject({ label: 'חזרה (12)', pinned: true });
   });
 
   it('AC4: nothing completed → disabled', () => {
@@ -114,5 +121,35 @@ describe('parseRichTip (US-I1 AC4)', () => {
     expect(parseRichTip('רק עברית')).toEqual([{ text: 'רק עברית', en: false }]);
     expect(parseRichTip('פתוח [[oops')).toEqual([{ text: 'פתוח [[oops', en: false }]);
     expect(parseRichTip('')).toEqual([]);
+  });
+});
+
+describe('password reset', () => {
+  it('checks the new password and its confirmation', () => {
+    expect(validateNewPassword('12345678', '12345678')).toBeNull();
+    expect(validateNewPassword('1234567', '1234567')).toMatch(/8/);
+    expect(validateNewPassword('12345678', '12345679')).toMatch(/לא זהות/);
+  });
+
+  it('recognizes the link from the reset email', () => {
+    expect(isPasswordRecoveryLink('#access_token=x&expires_in=3600&type=recovery')).toBe(true);
+    expect(isPasswordRecoveryLink('#access_token=x&type=signup')).toBe(false);
+    expect(isPasswordRecoveryLink('')).toBe(false);
+  });
+});
+
+describe('trailPath', () => {
+  it('is empty for fewer than two bubbles', () => {
+    expect(trailPath([])).toBe('');
+    expect(trailPath([{ x: 10, y: 10 }])).toBe('');
+  });
+
+  it('joins the bubbles with S-curves that leave and enter each one vertically', () => {
+    expect(
+      trailPath([
+        { x: 100, y: 0 },
+        { x: 160, y: 100 },
+      ]),
+    ).toBe('M 100 0 C 100 50 160 50 160 100');
   });
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { greetingLine, type PetState } from '../../lib/pet';
 import { PetAvatar } from './PetAvatar';
+import { Icon } from '../Icon';
 import { formatDuration, homeItem, remainingMinutes } from '../../lib/pet-home';
 import { useNow } from './PetHouse';
 
@@ -25,7 +26,7 @@ export function PetCard({ pet, xp, streak, practicedToday, notice, onOpen }: Car
         <PetAvatar pet={pet} xp={xp} size="small" />
       ) : (
         <span className="arcade-card-icon" aria-hidden="true">
-          🥚
+          <Icon name="egg" />
         </span>
       )}
       <span className="arcade-card-text">
@@ -33,7 +34,7 @@ export function PetCard({ pet, xp, streak, practicedToday, notice, onOpen }: Car
         <span className="muted">
           {notice
             ? notice
-            : pet && project
+            : pet && project && pet.home
               ? `בונים ${project.name} ${project.icon} · עוד ${formatDuration(remainingMinutes(pet.home, now))}`
               : pet
                 ? greetingLine(pet, practicedToday, streak, seed)

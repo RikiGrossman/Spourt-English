@@ -3,6 +3,7 @@ import type { Correction, Persona } from '../../../shared/call';
 import { formatDuration } from '../../lib/call';
 import { PersonaPortrait } from './PersonaPortrait';
 import { personaStyle } from './persona-style';
+import { Icon } from '../Icon';
 
 export interface CallResult {
   persona: Persona;
@@ -13,6 +14,8 @@ export interface CallResult {
 
 interface Props {
   result: CallResult;
+  /** Points this call added to the learner's score. */
+  xp: number;
   onNewCall: () => void;
   onBack: () => void;
 }
@@ -25,7 +28,7 @@ function encouragement(turns: number): string {
 }
 
 /** After hanging up: how long the call was, how much the learner said and what the teacher fixed. */
-export function CallSummary({ result, onNewCall, onBack }: Props) {
+export function CallSummary({ result, xp, onNewCall, onBack }: Props) {
   const { persona, durationMs, turns, corrections } = result;
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -34,12 +37,17 @@ export function CallSummary({ result, onNewCall, onBack }: Props) {
   return (
     <div className="call-summary">
       <div className="call-summary-avatar" style={personaStyle(persona.color)} aria-hidden="true">
-        <PersonaPortrait persona={persona} />
+        <PersonaPortrait persona={persona} still />
       </div>
       <h1 ref={heading} tabIndex={-1}>
         השיחה עם <span dir="ltr">{persona.name}</span> הסתיימה
       </h1>
       <p className="call-summary-cheer">{encouragement(turns)}</p>
+      <p className="call-summary-points" role="status">
+        {xp > 0
+          ? `בשיחה זו צברתם ${xp} נקודות – על ${turns === 1 ? 'משפט אחד' : `${turns} משפטים`} שאמרתם!`
+          : 'בשיחה זו לא צברתם נקודות. כל משפט שתגידו בשיחה הבאה יזכה אתכם בנקודות.'}
+      </p>
 
       <div className="call-stats">
         <div className="call-stat">
@@ -52,11 +60,19 @@ export function CallSummary({ result, onNewCall, onBack }: Props) {
           <span className="call-stat-value">{turns}</span>
           <span className="call-stat-label">משפטים שאמרתם</span>
         </div>
+        <div className="call-stat call-stat-xp">
+          <span className="call-stat-value" dir="ltr">
+            +{xp}
+          </span>
+          <span className="call-stat-label">נקודות</span>
+        </div>
       </div>
 
       {persona.corrects && (
         <section className="call-learned" aria-labelledby="call-learned-title">
-          <h2 id="call-learned-title">📝 מה למדנו</h2>
+          <h2 id="call-learned-title">
+            <Icon name="notebook-pen" /> מה למדנו
+          </h2>
           {corrections.length === 0 ? (
             <p className="muted">לא היו תיקונים הפעם – מעולה!</p>
           ) : (

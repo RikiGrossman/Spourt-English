@@ -23,6 +23,40 @@
   --locked: #e5e5e5;
   --locked-shadow: #cfcfcf;
   --focus: #1f7cf2;
+
+  /* Extra palette */
+  --gem: #1cb0f6;
+  --gem-dark: #1899d6;
+  --gem-soft: #ddf4ff;
+  --purple: #ce82ff;
+  --gold-light: #ffd54a;
+  /* Text and icons on a colored fill (buttons, banners, badges) */
+  --on-color: #fff;
+  --on-gold: #3d2c00;
+
+  /* Design scale – use these instead of literal values so every screen matches. */
+  /* Corner radius: small chips · controls · cards and buttons · sheets and hero cards */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Type scale (rem). Sizes of 3rem and up are illustrations/emoji and stay literal. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.85rem;
+  --text-md: 0.95rem;
+  --text-base: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.6rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.6rem;
+
+  /* The "3D" lip under pressable surfaces: box-shadow: 0 var(--lift) 0 <darker color> */
+  --lift-sm: 2px;
+  --lift: 4px;
+  --lift-lg: 6px;
   color-scheme: light;
   font-family: 'Rubik', 'Segoe UI', 'Arial', sans-serif;
   color: var(--text);
@@ -48,6 +82,8 @@
     --bad-text: #ff6b6b;
     --locked: #37464f;
     --locked-shadow: #26333a;
+    --gem-dark: #49c0f8;
+    --gem-soft: #1b3a4b;
     color-scheme: dark;
   }
 }
@@ -69,6 +105,8 @@
   --bad-text: #ff6b6b;
   --locked: #37464f;
   --locked-shadow: #26333a;
+  --gem-dark: #49c0f8;
+  --gem-soft: #1b3a4b;
   color-scheme: dark;
 }
 
@@ -119,9 +157,9 @@ button:disabled {
 
 .btn {
   border: none;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px 28px;
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 700;
   letter-spacing: 0.02em;
   min-width: 150px;
@@ -140,20 +178,20 @@ button:disabled {
 
 .btn.primary {
   background: var(--brand);
-  color: #fff;
-  box-shadow: 0 4px 0 var(--brand-dark);
+  color: var(--on-color);
+  box-shadow: 0 var(--lift) 0 var(--brand-dark);
 }
 
 .btn.secondary {
   background: var(--gold);
-  color: #4a3600;
-  box-shadow: 0 4px 0 var(--gold-dark);
+  color: var(--on-gold);
+  box-shadow: 0 var(--lift) 0 var(--gold-dark);
 }
 
 .btn.danger {
   background: var(--red);
-  color: #fff;
-  box-shadow: 0 4px 0 var(--red-dark);
+  color: var(--on-color);
+  box-shadow: 0 var(--lift) 0 var(--red-dark);
 }
 
 .btn.ghost {
@@ -166,7 +204,7 @@ button:disabled {
 .btn.small {
   min-width: 0;
   padding: 8px 16px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .btn.wide {
@@ -182,10 +220,10 @@ button:disabled {
 .icon-btn {
   background: none;
   border: none;
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
   color: var(--faint);
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .link-btn {
@@ -211,28 +249,64 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 12px 16px;
+  padding: 10px 16px;
   background: var(--bg);
   border-bottom: 2px solid var(--border);
 }
 
-/* The logo with the premium badge (if any) under it. */
-.brand-mark {
+/* A small copy of the profile card: avatar, name and premium badge. */
+.profile-chip {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 50%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
-/* The app name gets its own centered row under the logo and stats. */
+.profile-chip .avatar {
+  width: 40px;
+  height: 40px;
+  border-width: 2px;
+  font-size: var(--text-lg);
+}
+
+.profile-chip .avatar.bought {
+  font-size: var(--text-2xl);
+}
+
+.profile-chip-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-chip-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+/* The app name sits between the profile chip and the stats, in the same row, so the bar stays
+   one line high; on a phone only the logo shows. */
 .brand-name {
-  flex-basis: 100%;
+  order: 1;
   display: flex;
   justify-content: center;
-  gap: 10px;
-  font-size: 1.7rem;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-xl);
   color: var(--brand);
   font-weight: 800;
 }
@@ -242,6 +316,12 @@ button:disabled {
   height: 28px;
 }
 
+@media (max-width: 560px) {
+  .brand-name > span {
+    display: none;
+  }
+}
+
 .brand-name b {
   color: var(--gold-dark);
 }
@@ -249,11 +329,11 @@ button:disabled {
 .premium-badge {
   align-self: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gold);
-  box-shadow: 0 2px 0 var(--gold-dark);
-  color: #3d2c00;
-  font-size: 0.75rem;
+  box-shadow: 0 var(--lift-sm) 0 var(--gold-dark);
+  color: var(--on-gold);
+  font-size: var(--text-xs);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -263,6 +343,7 @@ button:disabled {
 }
 
 .top-stats {
+  order: 2;
   display: flex;
   gap: 8px;
   font-weight: 700;
@@ -316,17 +397,17 @@ button:disabled {
   gap: 2px;
   background: none;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 6px;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   color: var(--muted);
   transition:
     background 0.15s,
     border-color 0.15s;
 }
 
-.bottom-nav button span + span {
-  font-size: 0.8rem;
+.bottom-nav .nav-label {
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -348,7 +429,7 @@ button:disabled {
   align-items: center;
   gap: 12px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 24px;
 }
@@ -362,7 +443,7 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .practice-btn {
@@ -376,16 +457,16 @@ button:disabled {
 }
 
 .unit-banner {
-  color: #fff;
-  border-radius: 16px;
+  color: var(--on-color);
+  border-radius: var(--radius-lg);
   padding: 16px 20px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+  box-shadow: 0 var(--lift) 0 rgba(0, 0, 0, 0.15);
 }
 
 .unit-banner h2 {
   margin: 0 0 4px;
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .unit-banner p {
@@ -394,10 +475,62 @@ button:disabled {
 }
 
 .unit-lessons {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 22px;
+}
+
+/* The winding trail behind the bubbles (LearningPath.tsx measures the bubbles and draws it). */
+.path-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.path-trail path {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.trail-rest {
+  stroke: var(--locked);
+  stroke-dasharray: 14 12;
+}
+
+.trail-walked {
+  stroke: color-mix(in srgb, var(--unit, var(--brand)) 45%, transparent);
+}
+
+/* Progress on the unit banner. */
+.unit-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  max-width: 220px;
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.unit-progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 30%);
+  overflow: hidden;
+}
+
+.unit-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--on-color);
+  transition: width 0.4s ease;
 }
 
 .lesson-node {
@@ -418,30 +551,48 @@ button:disabled {
   height: 72px;
   border-radius: 50%;
   border: none;
-  font-size: 1.8rem;
-  color: #fff;
+  font-size: var(--text-2xl);
+  color: var(--on-color);
   background: var(--locked);
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--lift-lg) 0 rgba(0, 0, 0, 0.2);
   transition: transform 0.08s;
 }
 
-.node-btn:disabled {
+.node-btn:disabled,
+.node-btn[aria-disabled='true'] {
   color: var(--faint);
-  box-shadow: 0 6px 0 var(--locked-shadow);
+  box-shadow: 0 var(--lift-lg) 0 var(--locked-shadow);
 }
 
-.node-btn:active:not(:disabled) {
+.node-btn:active:not(:disabled):not([aria-disabled='true']) {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--lift-sm) 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Tapping a locked bubble says what opens it. */
+.path-toast {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 20;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  text-align: center;
+  animation: slide-up 0.2s ease-out;
 }
 
 .node-btn.done {
   background: var(--gold) !important;
-  box-shadow: 0 6px 0 var(--gold-dark);
+  box-shadow: 0 var(--lift-lg) 0 var(--gold-dark);
 }
 
 .node-btn.current {
-  outline: 6px solid rgba(31, 124, 242, 0.25);
+  outline: 6px solid color-mix(in srgb, var(--unit, var(--brand)) 25%, transparent);
   outline-offset: 4px;
   animation: glow 2s ease-in-out infinite;
 }
@@ -451,8 +602,12 @@ button:disabled {
 }
 
 .node-title {
+  /* Sits on the trail, so it gets the page background behind it. */
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   color: var(--muted);
 }
 
@@ -461,7 +616,7 @@ button:disabled {
   top: -38px;
   background: var(--surface);
   border: 2px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 4px 10px;
   font-weight: 800;
   color: var(--brand);
@@ -490,7 +645,7 @@ button:disabled {
   flex: 1;
   height: 16px;
   background: var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -501,7 +656,7 @@ button:disabled {
 .progress-fill {
   height: 100%;
   background: var(--brand);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: width 0.4s cubic-bezier(0.3, 1.4, 0.6, 1);
   box-shadow:
     inset 0 -4px 0 rgba(0, 0, 0, 0.08),
@@ -524,7 +679,7 @@ button:disabled {
 
 .practice-badge {
   color: var(--brand);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .lesson-body {
@@ -546,7 +701,7 @@ button:disabled {
 }
 
 .exercise-title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   margin: 8px 0;
 }
 
@@ -556,47 +711,123 @@ button:disabled {
   gap: 12px;
 }
 
+/* A word met for the first time: taught in a card first, then picked from the options. */
+.new-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 16px;
+  border: 2px solid var(--select-border);
+  border-radius: var(--radius-lg);
+  background: var(--select-bg);
+  text-align: center;
+}
+
+.new-word-badge {
+  color: var(--select-text);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.new-word-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.new-word .new-word-en {
+  color: var(--select-text);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+}
+
+.new-word .new-word-he {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+/* The word being asked is the big one, in either language; its translation (the answer) is the small one. */
+.new-word .new-word-he.prompt-word {
+  order: -1;
+  color: var(--select-text);
+  font-size: var(--text-3xl);
+}
+
+.new-word .new-word-en:not(.prompt-word) {
+  font-size: var(--text-xl);
+}
+
+.new-word-badge {
+  order: -2;
+}
+
+/* Leaving a lesson half-way. */
+.quit-confirm {
+  text-align: center;
+}
+
+.quit-confirm .big-emoji {
+  font-size: 3rem;
+}
+
+.quit-confirm h2 {
+  margin: 4px 0 6px;
+}
+
+.quit-confirm p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.quit-confirm .btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+
 .prompt-word {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   font-weight: 700;
 }
 
 .prompt-bubble {
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 12px 16px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .speak-btn {
   border: none;
   background: var(--brand);
-  color: #fff;
-  border-radius: 12px;
+  color: var(--on-color);
+  border-radius: var(--radius-md);
   width: 44px;
   height: 44px;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 0 var(--brand-dark);
+  font-size: var(--text-lg);
+  box-shadow: 0 var(--lift) 0 var(--brand-dark);
   flex-shrink: 0;
   transition: transform 0.08s;
 }
 
 .speak-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--brand-dark);
+  box-shadow: 0 var(--lift-sm) 0 var(--brand-dark);
 }
 
 .speak-btn.big {
   width: 96px;
   height: 96px;
-  border-radius: 24px;
-  font-size: 2.6rem;
+  border-radius: var(--radius-xl);
+  font-size: var(--text-4xl);
 }
 
 .speak-btn.slow.big {
   width: 64px;
   height: 64px;
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
 }
 
 .listen-row {
@@ -607,7 +838,7 @@ button:disabled {
 }
 
 .speak-prompt {
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
@@ -630,20 +861,20 @@ button:disabled {
   border: none;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
-  font-size: 2.8rem;
-  box-shadow: 0 6px 0 var(--brand-dark);
+  color: var(--on-color);
+  font-size: var(--text-4xl);
+  box-shadow: 0 var(--lift-lg) 0 var(--brand-dark);
   transition: transform 0.08s;
 }
 
 .mic-btn:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 3px 0 var(--brand-dark);
+  box-shadow: 0 var(--lift) 0 var(--brand-dark);
 }
 
 .mic-btn.listening {
   background: var(--red);
-  box-shadow: 0 6px 0 var(--red-dark);
+  box-shadow: 0 var(--lift-lg) 0 var(--red-dark);
   animation: mic-pulse 1.2s ease-in-out infinite;
 }
 
@@ -682,9 +913,9 @@ button:disabled {
   background: var(--surface);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   text-align: start;
   transition:
     background 0.12s,
@@ -712,15 +943,47 @@ button:disabled {
   width: 28px;
   height: 28px;
   border: 2px solid var(--border);
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   color: var(--faint);
   flex-shrink: 0;
+}
+
+/* The number keys only help with a keyboard; on a touch screen they are noise. */
+@media (hover: none) and (pointer: coarse) {
+  .option-key {
+    display: none;
+  }
 }
 
 .option.selected .option-key {
   border-color: var(--select-border);
   color: var(--select-text);
+}
+
+/* After checking: the right answer turns green, a wrong pick red. */
+.option.correct,
+.tile.correct {
+  border-color: var(--good-text);
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+
+.option.wrong,
+.tile.wrong {
+  border-color: var(--bad-text);
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
+.option.correct .option-key {
+  border-color: var(--good-text);
+  color: var(--good-text);
+}
+
+.option.wrong .option-key {
+  border-color: var(--bad-text);
+  color: var(--bad-text);
 }
 
 .answer-line {
@@ -749,9 +1012,9 @@ button:disabled {
   background: var(--surface);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 8px 14px;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   transition: transform 0.08s;
 }
 
@@ -836,7 +1099,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   margin-bottom: 4px;
 }
 
@@ -847,7 +1110,7 @@ button:disabled {
   height: 32px;
   border-radius: 50%;
   color: var(--bg);
-  font-size: 1rem;
+  font-size: var(--text-base);
   animation: pop 0.3s ease;
 }
 
@@ -857,6 +1120,20 @@ button:disabled {
 
 .bad .feedback-icon {
   background: var(--bad-text);
+}
+
+.out-of-hearts-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.next-heart {
+  margin: 0;
+  color: var(--red-dark);
+  font-weight: 800;
 }
 
 .out-of-hearts,
@@ -875,18 +1152,20 @@ button:disabled {
 
 .big-emoji {
   font-size: 5rem;
+  line-height: 1;
+  color: var(--brand);
 }
 
 .lesson-complete h2 {
   color: var(--gold);
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   margin: 0;
 }
 
 .goal-banner {
   margin: 0;
   padding: 8px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   font-weight: 700;
   color: var(--orange);
@@ -918,26 +1197,32 @@ button:disabled {
   margin: 12px 0 24px;
 }
 
+/* The profile has four cards: a 2×2 grid instead of a row of three and an orphan. */
+.stat-cards.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .stat-card {
   display: flex;
   flex-direction: column;
   min-width: 100px;
   border: 2px solid;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   text-align: center;
 }
 
 .stat-card .label {
-  color: #fff;
-  font-size: 0.8rem;
+  color: var(--on-color);
+  font-size: var(--text-sm);
   font-weight: 700;
   padding: 4px 8px;
 }
 
 .stat-card .value {
   padding: 12px 8px;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   font-weight: 800;
 }
 
@@ -988,7 +1273,7 @@ button:disabled {
   background: var(--select-bg);
   color: var(--select-text);
   border: 3px dashed var(--select-border);
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   font-weight: 800;
 }
 
@@ -1005,7 +1290,7 @@ button:disabled {
 }
 
 .sync-status {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -1035,7 +1320,7 @@ button:disabled {
 .legal-note {
   margin: 0;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -1046,7 +1331,7 @@ button:disabled {
 .legal-links {
   margin-top: 24px;
   text-align: center;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   color: var(--muted);
 }
 
@@ -1056,7 +1341,7 @@ button:disabled {
 
 .panel {
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   margin-bottom: 16px;
 }
@@ -1084,9 +1369,9 @@ button:disabled {
   background: var(--surface);
   border: 2px solid var(--border);
   border-bottom-width: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 6px 12px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -1113,7 +1398,7 @@ button:disabled {
   position: relative;
   width: 52px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: none;
   background: var(--border);
   transition: background 0.2s;
@@ -1165,7 +1450,7 @@ button:disabled {
 .onboarding h1,
 .auth-form h1 {
   margin: 0;
-  font-size: 1.7rem;
+  font-size: var(--text-2xl);
 }
 
 .onboarding h1 bdi {
@@ -1175,7 +1460,7 @@ button:disabled {
 .auth-or {
   text-align: center;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   margin: -4px 0;
 }
 
@@ -1190,12 +1475,14 @@ button:disabled {
 .lead {
   margin: 0;
   color: var(--muted);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .mascot {
   width: 112px;
   height: 112px;
+  /* The column is a flex box: without this the logo hugs the right edge (RTL). */
+  align-self: center;
 }
 
 .features {
@@ -1210,7 +1497,7 @@ button:disabled {
 
 .features li {
   border: 2px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   font-weight: 600;
 }
@@ -1237,7 +1524,7 @@ button:disabled {
   background: var(--surface);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 12px 16px;
 }
 
@@ -1250,12 +1537,12 @@ button:disabled {
 .goal-label {
   grid-area: label;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .goal-hint {
   grid-area: hint;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -1288,7 +1575,7 @@ button:disabled {
   color: var(--text);
   background: var(--soft);
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
 }
 
@@ -1300,6 +1587,12 @@ button:disabled {
 .form-error {
   min-height: 1.4em;
   color: var(--bad-text);
+  font-weight: 600;
+}
+
+.form-success {
+  margin: 0;
+  color: var(--good-text);
   font-weight: 600;
 }
 
@@ -1333,7 +1626,7 @@ button:disabled {
   padding: 0;
   margin: 0;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -1366,7 +1659,7 @@ button:disabled {
   width: 28px;
   text-align: center;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .board-avatar {
@@ -1376,7 +1669,7 @@ button:disabled {
   height: 40px;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-color);
   font-weight: 800;
 }
 
@@ -1403,20 +1696,48 @@ button:disabled {
   padding: 4px;
   margin-bottom: 16px;
   border: 2px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
 }
 
 .league-tabs button {
   position: relative;
   flex: 1;
-  padding: 8px 4px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--muted);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
+}
+
+.guest-xp {
+  margin: 0 0 4px;
+  font-size: var(--text-lg);
+  font-weight: 800;
+  color: var(--gold-dark);
+}
+
+.league-tab-icon {
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.league-tab-label {
+  white-space: nowrap;
+}
+
+.league-tabs .badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  margin: 0;
 }
 
 .league-tabs button.active {
@@ -1432,10 +1753,10 @@ button:disabled {
   height: 20px;
   padding: 0 5px;
   margin-inline-start: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--red);
-  color: #fff;
-  font-size: 0.75rem;
+  color: var(--on-color);
+  font-size: var(--text-xs);
   font-weight: 800;
   vertical-align: middle;
 }
@@ -1456,7 +1777,7 @@ button:disabled {
 }
 
 .fair-note {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .board-row.gap {
@@ -1465,7 +1786,7 @@ button:disabled {
 
 .board-sub {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted);
 }
@@ -1521,7 +1842,7 @@ button:disabled {
   text-align: start;
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
 }
@@ -1535,16 +1856,16 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .claim-dot {
   flex-shrink: 0;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--good-bg);
   color: var(--good-text);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 800;
 }
 
@@ -1556,7 +1877,7 @@ button:disabled {
 .mini-bar {
   flex: 1;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border);
   overflow: hidden;
 }
@@ -1589,7 +1910,7 @@ button:disabled {
   min-width: 0;
   padding: 10px 12px;
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -1605,7 +1926,7 @@ button:disabled {
 
 .invite-code {
   margin: 8px 0 12px !important;
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
   letter-spacing: 0.25em;
   text-align: center;
@@ -1627,7 +1948,7 @@ button:disabled {
 }
 
 .challenge-icon {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
 }
 
 .challenge-body {
@@ -1647,7 +1968,7 @@ button:disabled {
 }
 
 .challenge-body .muted {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   text-align: end;
 }
 
@@ -1698,9 +2019,9 @@ button:disabled {
 
 .level-chip {
   display: inline-block;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 2px 10px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 800;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -1712,7 +2033,7 @@ button:disabled {
 .level-chip.on-color {
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.55);
-  color: #fff;
+  color: var(--on-color);
 }
 
 .intro-btn {
@@ -1720,11 +2041,11 @@ button:disabled {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 2px solid rgba(255, 255, 255, 0.55);
   border-bottom-width: 4px;
   background: rgba(255, 255, 255, 0.18);
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   transition: transform 0.08s;
 }
 
@@ -1738,12 +2059,12 @@ button:disabled {
   top: -6px;
   left: calc(50% - 64px);
   background: var(--red);
-  color: #fff;
-  border-radius: 999px;
+  color: var(--on-color);
+  border-radius: var(--radius-pill);
   padding: 2px 8px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 800;
-  box-shadow: 0 2px 0 var(--red-dark);
+  box-shadow: 0 var(--lift-sm) 0 var(--red-dark);
   white-space: nowrap;
   animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both;
 }
@@ -1755,7 +2076,7 @@ button:disabled {
   border: 2px solid var(--select-border);
   background: var(--select-bg);
   color: var(--select-text);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 16px;
   animation: rise 0.4s ease both;
@@ -1768,7 +2089,7 @@ button:disabled {
 }
 
 .review-icon {
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
   line-height: 1;
 }
 
@@ -1804,7 +2125,7 @@ button:disabled {
   overflow-y: auto;
   background: var(--bg);
   border-top: 6px solid var(--brand);
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
   animation: slide-up 0.25s ease-out;
 }
@@ -1827,7 +2148,7 @@ button:disabled {
 
 .sheet-head h2 {
   margin: 0 0 6px;
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .intro-icon {
@@ -1836,13 +2157,13 @@ button:disabled {
   flex-shrink: 0;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  font-size: 1.6rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-2xl);
 }
 
 .unit-intro h3 {
   margin: 8px 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   color: var(--muted);
 }
 
@@ -1868,7 +2189,7 @@ button:disabled {
 
 .tip-box {
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
   padding: 12px 14px;
   margin-bottom: 16px;
@@ -1883,7 +2204,7 @@ button:disabled {
 
 .rich-tip {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   line-height: 1.7;
 }
 
@@ -1906,7 +2227,7 @@ button:disabled {
   max-width: 420px;
   border: 2px solid var(--select-border);
   background: var(--select-bg);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
   text-align: center;
 }
@@ -1935,7 +2256,7 @@ button:disabled {
 
 .privacy-note {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -1957,7 +2278,7 @@ button:disabled {
 
 @keyframes glow {
   50% {
-    outline-color: rgba(31, 124, 242, 0.45);
+    outline-color: color-mix(in srgb, var(--unit, var(--brand)) 50%, transparent);
   }
 }
 
@@ -2099,7 +2420,7 @@ button:disabled {
   width: 100%;
   max-width: 360px;
   padding: 24px;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   border: 2px solid var(--border);
   text-align: center;
@@ -2112,7 +2433,7 @@ button:disabled {
 
 .update-progress {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--locked);
   overflow: hidden;
 }
@@ -2137,11 +2458,11 @@ button:disabled {
   min-height: 96px;
   padding: 12px 14px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
   color: var(--text);
   font: inherit;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   resize: none;
 }
 
@@ -2157,9 +2478,9 @@ button:disabled {
 }
 
 /* ==========================================================================
-   AI video call (src/components/call/)
+   AI phone call (src/components/call/)
    The picker and summary follow the app theme; the call itself is always dark,
-   like a video call. `--persona` is the character's accent colour.
+   like a phone's in-call screen. `--persona` is the character's accent colour.
    ========================================================================== */
 
 /* ---------- Picker ---------- */
@@ -2179,7 +2500,7 @@ button:disabled {
   margin: 0 0 12px;
   padding: 12px 14px;
   border: 2px solid var(--select-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--select-bg);
   color: var(--text);
   font-weight: 600;
@@ -2208,7 +2529,7 @@ button:disabled {
   padding: 14px;
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -2226,19 +2547,19 @@ button:disabled {
 
 .persona-info h3 {
   margin: 0 0 4px;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .persona-role {
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .persona-info p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   line-height: 1.4;
 }
 
@@ -2262,7 +2583,7 @@ button:disabled {
 
 .call-gate-title {
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .call-gate.limit {
@@ -2274,7 +2595,7 @@ button:disabled {
   display: inline-block;
   margin: 0 0 12px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--select-bg);
   color: var(--select-text);
   font-weight: 700;
@@ -2310,7 +2631,7 @@ button:disabled {
 
 .paywall-body h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   text-align: center;
 }
 
@@ -2322,6 +2643,7 @@ button:disabled {
   font-size: 3.2rem;
   text-align: center;
   line-height: 1;
+  color: var(--gold-dark);
 }
 
 .paywall-benefits {
@@ -2355,7 +2677,7 @@ button:disabled {
   padding: 20px 12px 14px;
   border: 2px solid var(--border);
   border-bottom-width: 4px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -2375,7 +2697,7 @@ button:disabled {
 
 .paywall-plan-name {
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .paywall-price {
@@ -2386,10 +2708,10 @@ button:disabled {
   position: absolute;
   top: -12px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gold);
-  color: #3d2c00;
-  font-size: 0.75rem;
+  color: var(--on-gold);
+  font-size: var(--text-xs);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -2397,7 +2719,7 @@ button:disabled {
 .paywall-fine {
   margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
   text-align: center;
 }
@@ -2443,8 +2765,8 @@ button:disabled {
 /* ---------- Call screen ---------- */
 
 .call-screen {
-  --call-bg: #0d1418;
-  --call-panel: rgb(255 255 255 / 8%);
+  --call-bg: #0b1115;
+  --call-panel: rgb(255 255 255 / 7%);
   --call-text: #f1f7fb;
   --call-muted: #9fb3c0;
   position: fixed;
@@ -2453,12 +2775,12 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
   overflow: hidden;
   color: var(--call-text);
   background:
-    radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--persona) 30%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--persona) 26%, var(--call-bg)) 0%, var(--call-bg) 55%),
     var(--call-bg);
   color-scheme: dark;
   animation: fade-in 0.25s ease;
@@ -2466,71 +2788,61 @@ button:disabled {
 
 .call-screen > * {
   width: 100%;
-  max-width: 560px;
+  max-width: 480px;
 }
 
+.call-ctrl-icon .icon,
+.call-mic .icon,
+.call-hangup .icon,
+.call-send .icon {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+}
+
+/* The "stop talking" square is solid. */
+.call-screen .icon-stop {
+  fill: currentColor;
+}
+
+/* A quiet label at the top, like the "mobile" line on a phone's call screen. */
 .call-top {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'id timer'
-    'role timer';
-  align-items: center;
-  gap: 0 12px;
-}
-
-.call-id {
-  grid-area: id;
   display: flex;
+  justify-content: center;
+}
+
+.call-kind {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.call-name {
-  font-size: 1.3rem;
-  font-weight: 800;
-}
-
-.ai-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--persona);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-
-.call-role {
-  grid-area: role;
+  gap: 6px;
   color: var(--call-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
-.call-timer {
-  grid-area: timer;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--call-panel);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
+.call-kind .icon {
+  width: 1em;
+  height: 1em;
 }
 
+/* Contact photo, name, role and timer, centred – the heart of a phone call screen. */
 .call-stage {
-  position: relative;
-  flex: 1 1 0;
+  flex: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 110px;
-  padding: 8px 0;
+  gap: 4px;
+  padding: clamp(4px, 3vh, 32px) 0 4px;
+  text-align: center;
 }
 
-/* Sized by the space left above the captions, so the controls always stay on screen. */
 .call-avatar {
   position: relative;
-  height: min(100%, 52vw, 200px);
+  flex: none;
+  width: clamp(88px, min(30vw, 15vh), 128px);
   aspect-ratio: 1;
+  margin-bottom: 10px;
 }
 
 .call-avatar::before,
@@ -2539,23 +2851,19 @@ button:disabled {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 3px solid var(--persona);
+  border: 2px solid color-mix(in srgb, var(--persona) 70%, #fff);
   opacity: 0;
   pointer-events: none;
 }
 
 .call-avatar.talking::before,
 .call-avatar.ringing::before {
-  animation: call-ring 1.4s ease-out infinite;
+  animation: call-ring 1.8s ease-out infinite;
 }
 
 .call-avatar.talking::after,
 .call-avatar.ringing::after {
-  animation: call-ring 1.4s ease-out 0.7s infinite;
-}
-
-.call-avatar.ringing .call-face {
-  animation: call-shake 1.2s ease-in-out infinite;
+  animation: call-ring 1.8s ease-out 0.9s infinite;
 }
 
 .call-face {
@@ -2563,7 +2871,92 @@ button:disabled {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: 0 10px 40px rgb(0 0 0 / 45%);
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 10%),
+    0 12px 36px rgb(0 0 0 / 45%);
+}
+
+.call-id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.call-name {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ai-badge {
+  padding: 2px 7px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: var(--radius-sm);
+  color: var(--call-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.call-role {
+  color: var(--call-muted);
+  font-size: var(--text-md);
+}
+
+.call-timer {
+  color: var(--call-text);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+/* Sound bars: flat while nobody speaks, moving while the character (or, in brand colour, the learner) does. */
+.call-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  margin-top: 4px;
+}
+
+.call-wave span {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--call-muted);
+  opacity: 0.35;
+  transform: scaleY(0.18);
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+
+.call-wave.active span {
+  background: color-mix(in srgb, var(--persona) 60%, #fff);
+  opacity: 1;
+  animation: call-wave 0.9s ease-in-out infinite;
+}
+
+.call-wave.active.you span {
+  background: var(--brand);
+}
+
+.call-wave.active span:nth-child(2) {
+  animation-delay: -0.6s;
+}
+
+.call-wave.active span:nth-child(3) {
+  animation-delay: -0.3s;
+}
+
+.call-wave.active span:nth-child(4) {
+  animation-delay: -0.75s;
+}
+
+.call-wave.active span:nth-child(5) {
+  animation-delay: -0.45s;
 }
 
 /* ---------- Character portraits (components/call/PersonaPortrait.tsx) ---------- */
@@ -2609,6 +3002,17 @@ button:disabled {
   opacity: 1;
 }
 
+/* A still contact photo (the phone call): no breathing. */
+.portrait.still .pp-photo,
+.portrait.still .pp-figure,
+.portrait.still .pp-eye {
+  animation: none;
+}
+
+.portrait.still .pp-photo {
+  transform: scale(1.12);
+}
+
 .portrait .pp-figure {
   animation: pp-breathe 4.5s ease-in-out infinite;
 }
@@ -2643,41 +3047,8 @@ button:disabled {
   animation: pp-brows 2.6s ease-in-out infinite;
 }
 
-.self-view {
-  position: absolute;
-  top: 8px;
-  inset-inline-start: 0;
-  width: 96px;
-  aspect-ratio: 3 / 4;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 2px solid rgb(255 255 255 / 30%);
-  background: #000;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
-}
-
-.self-view video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
-}
-
-.self-view-note {
-  position: absolute;
-  top: 8px;
-  inset-inline-start: 0;
-  max-width: 50%;
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--call-panel);
-  color: var(--call-muted);
-  font-size: 0.8rem;
-}
-
 .call-captions {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   display: flex;
@@ -2686,6 +3057,7 @@ button:disabled {
 }
 
 .call-screen > .call-top,
+.call-screen > .call-level,
 .call-screen > .call-status,
 .call-screen > .call-type,
 .call-screen > .call-controls {
@@ -2694,7 +3066,7 @@ button:disabled {
 
 .caption {
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--call-panel);
   animation: fade-in 0.2s ease;
 }
@@ -2711,13 +3083,13 @@ button:disabled {
   display: block;
   margin-bottom: 2px;
   color: var(--call-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .caption-text {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   line-height: 1.45;
   text-align: left;
 }
@@ -2725,7 +3097,7 @@ button:disabled {
 .caption-translate {
   padding: 4px 0 0;
   color: #7ab8ff;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .caption-he {
@@ -2736,7 +3108,7 @@ button:disabled {
 .caption-flag {
   margin: 8px 0 0;
   color: var(--call-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .caption-error p {
@@ -2751,7 +3123,7 @@ button:disabled {
 .caption-corrections {
   margin-top: 8px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: rgb(121 214 52 / 12%);
   border: 1px solid rgb(121 214 52 / 35%);
 }
@@ -2760,7 +3132,7 @@ button:disabled {
   display: block;
   margin-bottom: 4px;
   color: #a6e77a;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -2787,7 +3159,7 @@ button:disabled {
 
 .correction-why {
   margin: 2px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   color: var(--muted);
 }
 
@@ -2829,7 +3201,36 @@ button:disabled {
   min-height: 1.4em;
   color: var(--call-muted);
   text-align: center;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
+}
+
+.call-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.call-level-title {
+  color: var(--call-muted);
+}
+
+.call-level-option {
+  padding: 4px 11px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: var(--radius-pill);
+  background: var(--call-panel);
+  color: var(--call-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.call-level-option.selected {
+  background: rgb(255 255 255 / 28%);
+  border-color: var(--call-text);
+  font-weight: 600;
 }
 
 .call-type {
@@ -2842,11 +3243,11 @@ button:disabled {
   min-width: 0;
   padding: 12px 16px;
   border: 2px solid rgb(255 255 255 / 18%);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 6%);
   color: var(--call-text);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .call-input::placeholder {
@@ -2860,13 +3261,15 @@ button:disabled {
 
 .call-send {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 48px;
   height: 48px;
   border: none;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
-  font-size: 1.2rem;
+  color: var(--on-color);
+  font-size: var(--text-md);
 }
 
 .call-send:disabled {
@@ -2874,59 +3277,101 @@ button:disabled {
   color: var(--call-muted);
 }
 
+/* Phone-style controls: labelled round toggles, then the microphone and the red hang-up button. */
 .call-controls {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  gap: 16px;
   padding-top: 4px;
 }
 
-.call-ctrl,
+.call-actions {
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 8vw, 36px);
+}
+
+.call-ctrl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--call-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.call-ctrl-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  font-size: var(--text-md);
+  transition:
+    transform 0.08s,
+    background 0.15s,
+    color 0.15s;
+}
+
+/* A toggle that is on turns white, like on a phone. */
+.call-ctrl.on .call-ctrl-icon {
+  background: var(--call-text);
+  color: var(--call-bg);
+}
+
+.call-ctrl.listening .call-ctrl-icon {
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+
+.call-ctrl-label {
+  color: var(--call-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.call-ctrl:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.call-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+}
+
 .call-hangup,
 .call-mic {
-  position: relative;
   display: grid;
   place-items: center;
   border: none;
   border-radius: 50%;
+  color: var(--on-color);
   transition:
     transform 0.08s,
     background 0.15s;
-}
-
-.call-ctrl {
-  width: 52px;
-  height: 52px;
-  background: rgb(255 255 255 / 14%);
-  font-size: 1.35rem;
-}
-
-.call-ctrl.on {
-  background: rgb(255 255 255 / 28%);
-}
-
-.ctrl-slash {
-  position: absolute;
-  width: 60%;
-  height: 3px;
-  border-radius: 2px;
-  background: #fff;
-  transform: rotate(-45deg);
 }
 
 .call-mic {
   width: 76px;
   height: 76px;
   background: var(--brand);
-  color: #fff;
-  font-size: 2rem;
-  box-shadow: 0 5px 0 var(--brand-dark);
+  font-size: var(--text-xl);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 40%, transparent);
 }
 
 .call-mic.listening {
   background: var(--red);
-  box-shadow: 0 5px 0 var(--red-dark);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--red) 45%, transparent);
   animation: mic-pulse 1.2s ease-in-out infinite;
 }
 
@@ -2937,22 +3382,21 @@ button:disabled {
 }
 
 .call-hangup {
-  width: 60px;
-  height: 60px;
-  background: var(--red);
-  color: #fff;
-  font-size: 1.6rem;
-  box-shadow: 0 4px 0 var(--red-dark);
+  width: 64px;
+  height: 64px;
+  background: #e5484d;
+  font-size: var(--text-lg);
+  box-shadow: 0 6px 20px rgb(229 72 77 / 35%);
 }
 
-.call-hangup span {
+.call-hangup .icon {
   transform: rotate(135deg);
 }
 
-.call-ctrl:active:not(:disabled),
+.call-ctrl:active:not(:disabled) .call-ctrl-icon,
 .call-mic:active:not(:disabled),
 .call-hangup:active {
-  transform: translateY(2px);
+  transform: scale(0.94);
 }
 
 .call-screen :focus-visible {
@@ -2988,7 +3432,7 @@ button:disabled {
 
 .call-summary h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 
 .call-summary h1:focus {
@@ -3000,9 +3444,14 @@ button:disabled {
   color: var(--muted);
 }
 
+.call-summary-points {
+  margin: 0;
+  font-weight: 700;
+}
+
 .call-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
   width: 100%;
 }
@@ -3013,11 +3462,15 @@ button:disabled {
   gap: 2px;
   padding: 14px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
+}
+
+.call-stat-xp {
+  border-color: var(--brand);
 }
 
 .call-stat-value {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
   color: var(--brand);
   font-variant-numeric: tabular-nums;
@@ -3025,7 +3478,7 @@ button:disabled {
 
 .call-stat-label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -3034,12 +3487,12 @@ button:disabled {
   text-align: start;
   padding: 14px 16px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .call-learned h2 {
   margin: 0 0 8px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .call-learned ul {
@@ -3076,20 +3529,13 @@ button:disabled {
   }
 }
 
-@keyframes call-shake {
+@keyframes call-wave {
   0%,
-  60%,
   100% {
-    transform: rotate(0);
+    transform: scaleY(0.25);
   }
-  10%,
-  30%,
   50% {
-    transform: rotate(-4deg);
-  }
-  20%,
-  40% {
-    transform: rotate(4deg);
+    transform: scaleY(1);
   }
 }
 
@@ -3204,8 +3650,14 @@ button:disabled {
   .portrait *,
   .pp-photo,
   .typing-dots span,
+  .call-wave span,
+  .call-ctrl-icon,
   .call-mic.listening {
     animation: none !important;
+  }
+  /* The sound bars stay raised, without moving, while someone speaks. */
+  .call-wave.active span {
+    transform: scaleY(0.6);
   }
   /* Still show that the character is speaking, without movement. */
   .call-avatar.talking::before {
@@ -3214,35 +3666,71 @@ button:disabled {
   }
 }
 
+/* Short screens: the contact card becomes one compact row, so the captions keep their room. */
+@media (max-height: 760px) {
+  .call-stage {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'photo id'
+      'photo role'
+      'photo timer';
+    align-items: center;
+    justify-content: stretch;
+    gap: 0 14px;
+    padding-top: 2px;
+    text-align: start;
+  }
+  .call-avatar {
+    grid-area: photo;
+    width: 64px;
+    margin: 0;
+  }
+  .call-id {
+    grid-area: id;
+    justify-content: flex-start;
+  }
+  .call-name {
+    font-size: var(--text-xl);
+  }
+  .call-role {
+    grid-area: role;
+    font-size: var(--text-sm);
+  }
+  .call-timer {
+    grid-area: timer;
+    font-size: var(--text-md);
+  }
+  .call-wave {
+    display: none;
+  }
+}
+
 @media (max-width: 380px) {
   .call-controls {
-    gap: 10px;
+    gap: 12px;
   }
-  .call-ctrl {
-    width: 46px;
-    height: 46px;
-    font-size: 1.2rem;
+  .call-ctrl-icon {
+    width: 50px;
+    height: 50px;
   }
   .call-mic {
     width: 68px;
     height: 68px;
   }
   .call-hangup {
-    width: 54px;
-    height: 54px;
-  }
-  .self-view {
-    width: 76px;
+    width: 58px;
+    height: 58px;
   }
 }
 
-/* ========================= End AI video call ========================= */
+/* ========================= End AI phone call ========================= */
 
 /* Daily reminder time picker */
 .time-input {
   padding: 6px 10px;
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   color: var(--text);
   font: inherit;
@@ -3257,7 +3745,7 @@ button:disabled {
   padding: 14px 16px;
   margin-bottom: 16px;
   border: 2px dashed var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .placement-card p {
@@ -3266,7 +3754,7 @@ button:disabled {
 
 /* End-of-unit test node */
 .unit-test-node .test-btn {
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
 }
 
 .unit-test-node .test-btn.done {
@@ -3276,7 +3764,7 @@ button:disabled {
 /* Fill in the blank */
 .blank-sentence {
   margin: 8px 0;
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   line-height: 2.2;
   text-align: left;
 }
@@ -3303,24 +3791,6 @@ button:disabled {
 
 /* ---------- Gems 💎: daily chest, quests, shop ---------- */
 
-:root {
-  --gem: #1cb0f6;
-  --gem-dark: #1899d6;
-  --gem-soft: #ddf4ff;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --gem-dark: #49c0f8;
-    --gem-soft: #1b3a4b;
-  }
-}
-
-:root[data-theme='dark'] {
-  --gem-dark: #49c0f8;
-  --gem-soft: #1b3a4b;
-}
-
 .gem-stat {
   background: none;
   border: none;
@@ -3332,7 +3802,7 @@ button:disabled {
 .freeze-banner {
   margin: 0 0 16px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--gem-soft);
   color: var(--gem-dark);
   font-weight: 700;
@@ -3340,7 +3810,7 @@ button:disabled {
 
 .daily-rewards {
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 16px;
   animation: rise 0.4s ease both;
@@ -3359,14 +3829,14 @@ button:disabled {
   width: 60px;
   height: 60px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
-  font-size: 2rem;
+  font-size: var(--text-3xl);
 }
 
 .chest-btn.ready {
   background: var(--gold);
-  box-shadow: 0 4px 0 var(--gold-dark);
+  box-shadow: 0 var(--lift) 0 var(--gold-dark);
   animation: chest-wiggle 1.6s ease-in-out infinite;
 }
 
@@ -3386,8 +3856,31 @@ button:disabled {
 }
 
 .quests-title {
-  margin: 14px 0 8px;
-  font-size: 1rem;
+  margin: 12px 0 0;
+  font-size: var(--text-base);
+}
+
+.quests-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quests-count {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.quests[hidden] {
+  display: none;
 }
 
 .quests {
@@ -3411,7 +3904,7 @@ button:disabled {
 }
 
 .quest-icon {
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
 }
 
 .quest-body {
@@ -3424,7 +3917,7 @@ button:disabled {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 4px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
@@ -3465,7 +3958,7 @@ button:disabled {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   font-weight: 700;
 }
@@ -3489,7 +3982,7 @@ button:disabled {
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--gem-soft);
   color: var(--gem-dark);
 }
@@ -3500,12 +3993,12 @@ button:disabled {
 }
 
 .gem-big {
-  font-size: 2.6rem;
+  font-size: var(--text-4xl);
   animation: bob 2s ease-in-out infinite;
 }
 
 .gem-count {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   line-height: 1.1;
 }
 
@@ -3520,12 +4013,12 @@ button:disabled {
   align-items: center;
   gap: 12px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
 }
 
 .shop-icon {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
 }
 
 .shop-text {
@@ -3534,7 +4027,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .buy-btn {
@@ -3555,9 +4048,9 @@ button:disabled {
   gap: 2px;
   padding: 12px 6px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--bg);
-  box-shadow: 0 3px 0 var(--border);
+  box-shadow: 0 var(--lift) 0 var(--border);
 }
 
 .avatar-item:disabled {
@@ -3574,22 +4067,22 @@ button:disabled {
 }
 
 .avatar-emoji {
-  font-size: 2.2rem;
+  font-size: var(--text-3xl);
 }
 
 .avatar-name {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .avatar-price {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--gem-dark);
 }
 
 .avatar.bought {
-  font-size: 2.6rem;
+  font-size: var(--text-4xl);
   border-style: solid;
   border-color: var(--gem);
 }
@@ -3620,16 +4113,16 @@ button:disabled {
   width: 100%;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 2px solid #ce82ff;
+  border: 2px solid var(--purple);
   border-bottom-width: 4px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   text-align: start;
   animation: rise 0.4s ease both;
 }
 
 .arcade-card-icon {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   animation: bob 2s ease-in-out infinite;
 }
 
@@ -3640,8 +4133,8 @@ button:disabled {
 }
 
 .arcade-card-go {
-  font-size: 1.8rem;
-  color: #ce82ff;
+  font-size: var(--text-2xl);
+  color: var(--purple);
 }
 
 .arcade-head {
@@ -3650,9 +4143,9 @@ button:disabled {
   gap: 14px;
   padding: 16px;
   margin-bottom: 16px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #ce82ff, #1cb0f6);
-  color: #fff;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--purple), var(--gem));
+  color: var(--on-color);
 }
 
 .arcade-head h2 {
@@ -3664,7 +4157,7 @@ button:disabled {
 }
 
 .arcade-big {
-  font-size: 2.8rem;
+  font-size: var(--text-4xl);
 }
 
 .game-cards {
@@ -3679,11 +4172,11 @@ button:disabled {
   gap: 12px;
   padding: 14px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .game-card.open {
-  border-color: #ce82ff;
+  border-color: var(--purple);
 }
 
 .game-card.locked .game-icon {
@@ -3692,7 +4185,7 @@ button:disabled {
 }
 
 .game-icon {
-  font-size: 2.4rem;
+  font-size: var(--text-4xl);
 }
 
 .game-text {
@@ -3706,7 +4199,7 @@ button:disabled {
 
 .game-text p {
   margin: 0 0 6px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .game-meta {
@@ -3748,23 +4241,23 @@ button:disabled {
   display: flex;
   gap: 16px;
   align-items: center;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   font-weight: 800;
   min-height: 36px;
 }
 
 .rush-combo {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--orange);
-  color: #fff;
+  color: var(--on-color);
 }
 
 .rush-word {
-  font-size: 2.4rem;
+  font-size: var(--text-4xl);
   font-weight: 800;
   padding: 12px 24px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   animation: pop 0.3s ease both;
 }
 
@@ -3831,12 +4324,12 @@ button:disabled {
   display: grid;
   place-items: center;
   padding: 6px;
-  border: 2px solid #ce82ff;
+  border: 2px solid var(--purple);
   border-bottom-width: 4px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #ce82ff, #1cb0f6);
-  color: #fff;
-  font-size: 1.6rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--purple), var(--gem));
+  color: var(--on-color);
+  font-size: var(--text-2xl);
   transition: transform 0.25s;
 }
 
@@ -3844,7 +4337,7 @@ button:disabled {
   background: var(--surface);
   color: var(--text);
   border-color: var(--select-border);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   font-weight: 700;
   transform: rotateY(180deg);
 }
@@ -3877,8 +4370,8 @@ button:disabled {
     padding: 6px 2px;
     min-width: 0;
   }
-  .bottom-nav button span + span {
-    font-size: 0.72rem;
+  .bottom-nav .nav-label {
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
 }
@@ -3896,7 +4389,7 @@ button:disabled {
   padding: 0;
   border: none;
   background: none;
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   line-height: 1;
 }
 
@@ -4063,7 +4556,7 @@ button.pet-avatar {
   align-items: center;
   gap: 6px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--pet-color, #5ab8ff) 18%, var(--surface)),
@@ -4079,11 +4572,11 @@ button.pet-avatar {
 
 .pet-stage-chip {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gem-soft);
   color: var(--gem-dark);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .pet-bubble {
@@ -4091,7 +4584,7 @@ button.pet-avatar {
   margin: 6px 0;
   padding: 10px 14px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -4113,7 +4606,7 @@ button.pet-avatar {
   gap: 10px;
   padding: 10px 14px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .pet-challenge.done {
@@ -4135,7 +4628,7 @@ button.pet-avatar {
   gap: 10px;
   padding: 8px 12px;
   border: 2px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   opacity: 0.6;
 }
 
@@ -4144,8 +4637,9 @@ button.pet-avatar {
   border-color: var(--gem);
 }
 
-.pet-abilities li > span {
-  font-size: 1.5rem;
+.pet-abilities li > .icon {
+  flex-shrink: 0;
+  font-size: var(--text-2xl);
 }
 
 .pet-abilities li div {
@@ -4163,7 +4657,7 @@ button.pet-avatar {
 .pet-premium {
   padding: 12px 14px;
   border: 2px solid var(--gold);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .pet-premium p {
@@ -4200,13 +4694,13 @@ button.pet-avatar {
   gap: 4px;
   padding: 10px 4px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--bg);
   font-weight: 700;
 }
 
 .pet-species-item span:first-child {
-  font-size: 2.2rem;
+  font-size: var(--text-3xl);
 }
 
 .pet-species-item.selected,
@@ -4231,7 +4725,7 @@ button.pet-avatar {
 .pet-ai textarea {
   padding: 10px 12px;
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   color: var(--text);
   font: inherit;
@@ -4241,7 +4735,7 @@ button.pet-avatar {
   margin: 0;
   padding: 10px 12px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .pet-designer legend {
@@ -4266,9 +4760,9 @@ button.pet-avatar {
   width: 44px;
   height: 44px;
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg);
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   line-height: 1;
 }
 
@@ -4286,7 +4780,7 @@ button.pet-avatar {
 .pet-chip {
   padding: 6px 12px;
   border: 2px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg);
   color: var(--text);
   font-weight: 700;
@@ -4322,21 +4816,21 @@ button.pet-avatar {
 .board-avatar.member-pet {
   position: relative;
   background: radial-gradient(circle, color-mix(in srgb, var(--pet-color) 45%, var(--surface)), var(--surface) 75%);
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 .member-pet-worn {
   position: absolute;
   bottom: -4px;
   inset-inline-end: -6px;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   letter-spacing: -2px;
 }
 
 .group-pet-prize {
   margin: 8px 0;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--gem-soft);
   color: var(--gem-dark);
   font-weight: 700;
@@ -4377,12 +4871,12 @@ button.pet-avatar {
 }
 
 .duel-vs-mark {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
 }
 
 .duel-xp {
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   color: var(--brand);
 }
 
@@ -4390,7 +4884,7 @@ button.pet-avatar {
 .duel-bar {
   height: 12px;
   margin: 12px 0 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(to left, var(--brand) 0 var(--share), var(--red) var(--share) 100%);
 }
 
@@ -4402,7 +4896,87 @@ button.pet-avatar {
   gap: 8px;
 }
 
-/* Wearing built clothes: sits over the pet's body. */
+/* ---------- Line icons (components/Icon.tsx, from Lucide) ---------- */
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+}
+
+.icon-flame {
+  color: var(--orange);
+}
+
+.icon-gold {
+  color: var(--gold-dark);
+}
+
+.icon-heart {
+  color: var(--red);
+}
+
+.icon-gem {
+  color: var(--select-text);
+}
+
+.icon-filled {
+  fill: currentColor;
+  fill-opacity: 0.2;
+}
+
+/* Large icons on result screens take the emoji's old size (.big-emoji sets font-size). */
+.big-emoji .icon {
+  stroke-width: 1.5;
+}
+
+/* Lesson bubbles: white symbols on the unit color (gray when locked). */
+.node-btn .icon {
+  color: inherit;
+  vertical-align: -0.2em;
+  stroke-width: 2.5;
+}
+
+.node-btn .icon-filled {
+  fill-opacity: 1;
+}
+
+/* Places 1–3 on a board: a gold, silver or bronze disc with the number. */
+.rank-medal {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--on-color);
+  vertical-align: middle;
+}
+
+.rank-1 {
+  background: linear-gradient(145deg, var(--gold-light), var(--gold-dark));
+}
+
+.rank-2 {
+  background: linear-gradient(145deg, #cfd8dc, #90a4ae);
+}
+
+.rank-3 {
+  background: linear-gradient(145deg, #e0a070, #b06a34);
+}
+
+/* Tabs keep one color per state (gray, or blue when active), not the trophy's gold. */
+.bottom-nav .icon,
+.league-tabs .icon {
+  color: inherit;
+}
+
+.feedback-icon .icon {
+  stroke-width: 3;
+  vertical-align: 0;
+}
+
+/* Wearing built clothes: sits over the pet's body. (Pet home: https://uiverse.io-style scene, written for this project.) */
 .pet-acc.body {
   bottom: 2%;
   inset-inline-start: 50%;
@@ -4417,7 +4991,7 @@ button.pet-avatar {
   height: 210px;
   overflow: hidden;
   border: 2px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
 }
 .home-sky {
@@ -4460,12 +5034,12 @@ button.pet-avatar {
   font-size: 6.4rem;
 }
 .home-decor {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 .home-decor.d-bed {
   bottom: 38%;
   inset-inline-start: 38%;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .home-decor.d-plant {
   bottom: 24%;
@@ -4478,12 +5052,12 @@ button.pet-avatar {
 .home-decor.d-books {
   bottom: 40%;
   inset-inline-start: 44%;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .home-decor.d-fire {
   bottom: 36%;
   inset-inline-start: 50%;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 .home-decor.d-tree {
   bottom: 22%;
@@ -4497,12 +5071,12 @@ button.pet-avatar {
 .home-decor.d-pool {
   bottom: 4%;
   inset-inline-start: 62%;
-  font-size: 1.9rem;
+  font-size: var(--text-3xl);
 }
 .home-works {
   top: 10%;
   inset-inline-end: 12%;
-  font-size: 1.9rem;
+  font-size: var(--text-3xl);
   animation: home-bob 1.4s ease-in-out infinite;
 }
 .home-pet {
@@ -4518,7 +5092,7 @@ button.pet-avatar {
 .home-count,
 .home-tip {
   margin: 6px 0;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .home-project {
   display: flex;
@@ -4527,7 +5101,7 @@ button.pet-avatar {
   margin: 10px 0;
   padding: 12px 14px;
   border: 2px solid var(--gem);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 .home-group h4 {
   margin: 14px 0 6px;
@@ -4547,7 +5121,7 @@ button.pet-avatar {
   min-height: 52px;
   padding: 6px 12px;
   border: 2px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 .home-item.built {
   border-color: var(--gem);
@@ -4560,7 +5134,7 @@ button.pet-avatar {
   flex: none;
   width: 2rem;
   text-align: center;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 .home-item-text {
   flex: 1;
@@ -4576,6 +5150,24 @@ button.pet-avatar {
   .home-works {
     animation: none;
   }
+}
+
+/* The streak in the top bar is a button that opens the "today" screen. */
+button.streak-stat {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+button.streak-stat.on {
+  color: var(--orange);
 }
 
 .today-title {

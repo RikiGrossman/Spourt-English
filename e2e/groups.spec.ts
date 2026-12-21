@@ -15,7 +15,11 @@ async function fillRegister(page: Page, name: string) {
   await page.getByRole('button', { name: 'יצירת חשבון' }).click();
 }
 
-const nav = (page: Page, name: string) => page.locator('.bottom-nav').getByRole('button', { name }).click();
+const nav = (page: Page, name: string) =>
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  name === 'פרופיל'
+    ? page.getByRole('button', { name: 'לפרופיל' }).click()
+    : page.locator('.bottom-nav').getByRole('button', { name }).click();
 const leagueView = (page: Page, name: RegExp) => page.locator('.league-tabs').getByRole('tab', { name }).click();
 
 test('a learner creates a group, a friend joins with the invite link, and their XP counts for it', async ({
@@ -47,6 +51,7 @@ test('a learner creates a group, a friend joins with the invite link, and their 
   // A first visit starts with onboarding, then lands on "my groups" with the invite.
   await friend.getByRole('button', { name: 'בואו נתחיל' }).click();
   await friend.getByRole('button', { name: 'המשך' }).click();
+  await friend.getByRole('button', { name: /מתחילים מאפס/ }).click();
   await expect(friend.locator('.my-groups')).toContainText(`קוד ${code}`);
   expect(friend.url()).not.toContain('join=');
   await friend.locator('.my-groups').getByRole('button', { name: 'יצירת פרופיל' }).click();
@@ -67,7 +72,7 @@ test('a learner creates a group, a friend joins with the invite link, and their 
   await expect(friend.locator('.group-members .board-row.me')).toContainText('15 XP');
   await expect(friend.locator('.challenge').nth(1)).toContainText('1 /');
 
-  await leagueView(friend, /^🏟️ קבוצות/);
+  await leagueView(friend, /^קבוצות/);
   const mine = friend.locator('.group-board .board-row.me');
   await expect(mine).toContainText('המשפחה');
   await expect(mine).toContainText('2 חברים · 15 XP');

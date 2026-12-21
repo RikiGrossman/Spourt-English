@@ -5,6 +5,7 @@ import type { CallStatusResponse, Persona } from '../shared/call';
 import { REVIEW_XP } from '../shared/srs';
 import { course, findLesson } from './data/course';
 import { AuthScreen, type Mode as AuthMode } from './components/AuthScreen';
+import { ResetPassword } from './components/ResetPassword';
 import { CallPicker } from './components/call/CallPicker';
 import { CallScreen } from './components/call/CallScreen';
 import { CallSummary, type CallResult } from './components/call/CallSummary';
@@ -16,6 +17,7 @@ import { Onboarding } from './components/Onboarding';
 import { Paywall } from './components/Paywall';
 import { Profile } from './components/Profile';
 import { SignupPrompt } from './components/SignupPrompt';
+import { Icon, type IconName } from './components/Icon';
 import { TopBar } from './components/TopBar';
 import { UnitIntro } from './components/UnitIntro';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -29,16 +31,17 @@ import {
   resumeGoogleSignIn,
 } from './lib/google-auth';
 import { identify, setAnalyticsEnabled, track } from './lib/analytics';
-import { PREMIUM_ON_SALE, subscriptionText, syncBillingUser } from './lib/billing';
+import { premiumOffered, subscriptionText, syncBillingUser } from './lib/billing';
 import { CALLS_ENABLED, CALLS_LOCKED, getCallStatus } from './lib/call-api';
-import { ACCOUNTS_ENABLED } from './lib/config';
-import { generateExercises, withoutSpeaking } from './lib/exercises';
+import { ACCOUNTS_ENABLED, PASSWORD_RESET, isPasswordRecoveryLink } from './lib/config';
+import { generateExercises, markNewWords, withoutSpeaking } from './lib/exercises';
 import { canListen } from './lib/listen';
 import { takeDuelCode, useDuels } from './lib/duels';
 import { takeJoinCode, useGroups } from './lib/groups';
 import { needsOnboarding, reachesGoal, setDailyGoal } from './lib/goals';
 import { loadIntroSeen, markIntroSeen, shouldAutoShowIntro } from './lib/intro-seen';
-import { completePractice } from './lib/practice';
+import { callXp } from './lib/call';
+import { canPractice, completePractice } from './lib/practice';
 import {
   applyStreakFreeze,
   avatarEmoji,
@@ -54,9 +57,9 @@ import {
   type Reward,
 } from './lib/gems';
 import { DailyRewards } from './components/DailyRewards';
+import { DailyGoalCard } from './components/LearningPath';
 import { PetBubble, PetCard } from './components/pet/PetCard';
 import { PetScreen } from './components/pet/PetScreen';
-import { DailyGoalCard } from './components/LearningPath';
 import { useExtrasSync } from './lib/extras';
 import { helpProject, rushProject, settleHome, startProject, toggleOutfit } from './lib/pet-home';
 import {
@@ -85,14 +88,24 @@ import { finishGame, gameInfo, gameUnlocked, unlockGame, wordPool } from './lib/
 import {
   completeLesson,
   dateKey,
+  HEART_REFILL_MS,
   isCatchUp,
   loseHeart,
   resetProgress,
   visibleStreak,
   type Progress,
 } from './lib/progress';
-import { syncReminders } from './lib/reminders';
-import { applyPlacement, placementDone, placementQuestions, unitsPassed } from './lib/placement';
+import { remindersNative, syncReminders } from './lib/reminders';
+import { loadReminderOffered, saveReminderOffered, shouldOfferReminder } from './lib/reminder-offer';
+import { ReminderOffer } from './components/ReminderOffer';
+import {
+  applyPlacement,
+  clearPlacement,
+  placementDone,
+  savePlacement,
+  startPlacement,
+  unitsPassed,
+} from './lib/placement';
 import { QuizScreen } from './components/QuizScreen';
 import { PlacementResult } from './components/PlacementResult';
 import { UnitTestResult } from './components/UnitTestResult';
@@ -111,12 +124,14 @@ import {
 import { setSoundEnabled, sounds } from './lib/sound';
 import { useSettings } from './lib/settings';
 import { useSrs } from './lib/srs';
+import { stashUserData, takeUserStash } from './lib/user-stash';
+import { useBackFallback } from './lib/back';
 import { useProgress } from './lib/store';
 import { useAppUpdate } from './lib/update';
 import type { Exercise, Unit } from './types';
 
-/** 'today' is the home screen; 'pet' is opened from it, not from the bottom bar. */
-type Tab = 'today' | 'path' | 'arcade' | 'shop' | 'league' | 'call' | 'profile' | 'pet';
+/** 'today' (goal, streak, chest, quests, pet) opens from the streak in the top bar; 'pet' from there, and 'shop' from the gem in the top bar, not from the bottom bar. */
+type Tab = 'path' | 'today' | 'arcade' | 'shop' | 'league' | 'call' | 'profile' | 'pet';
 
 /** Where a sign-up started, reported with `signup_complete`. */
 type AuthFrom = 'prompt' | 'profile' | 'onboarding';
@@ -127,11 +142,13 @@ type Screen =
   /** An arcade game; `round` remounts it for "another round". */
   | { name: 'game'; game: GameId; round: number }
   | { name: 'game-done'; game: GameId; score: number; record: boolean; rewards: Reward[] }
-  | { name: 'placement'; exercises: Exercise[] }
+  | { name: 'placement'; exercises: Exercise[]; answers: boolean[] }
   | { name: 'placement-done'; units: number }
   | { name: 'unit-test'; unit: Unit; exercises: Exercise[] }
   | { name: 'unit-test-done'; unit: Unit; right: number; passed: boolean; rewards: Reward[] }
   | { name: 'auth'; back: Tab | 'onboarding'; mode?: AuthMode; from: AuthFrom; notice?: string }
+  /** Opened from the password-reset email. */
+  | { name: 'reset-password' }
   /** `lessonId` is null for a review session. */
   | {
       name: 'lesson';
@@ -151,9 +168,9 @@ type Screen =
       /** What the pet says about the session (null without a pet). */
       petLine: string | null;
     }
-  /** An AI video call in progress, and its summary after hanging up. */
+  /** An AI phone call in progress, and its summary after hanging up. */
   | { name: 'call-active'; persona: Persona }
-  | { name: 'call-summary'; result: CallResult }
+  | { name: 'call-summary'; result: CallResult; xp: number }
   /** The premium screen (plans, buying, restoring). */
   | { name: 'premium'; back: Tab };
 
@@ -164,14 +181,13 @@ interface IntroState {
   lessonId?: string;
 }
 
-const ALL_TABS: { name: Exclude<Tab, 'pet'>; icon: string; label: string }[] = [
-  { name: 'today', icon: '🏠', label: 'היום שלי' },
-  { name: 'path', icon: '🗺️', label: 'לימוד' },
-  { name: 'arcade', icon: '🎮', label: 'משחקים' },
-  { name: 'shop', icon: '💎', label: 'חנות' },
-  { name: 'league', icon: '🏆', label: 'ליגה' },
-  { name: 'call', icon: '📞', label: 'שיחה' },
-  { name: 'profile', icon: '👤', label: 'פרופיל' },
+/** Five tabs at most; the shop opens from the gem in the top bar and the profile from the avatar. */
+const ALL_TABS: { name: Exclude<Tab, 'pet' | 'shop' | 'profile'>; icon: IconName; label: string }[] = [
+  { name: 'today', icon: 'house', label: 'היום שלי' },
+  { name: 'path', icon: 'book-open', label: 'לימוד' },
+  { name: 'arcade', icon: 'gamepad-2', label: 'משחקים' },
+  { name: 'league', icon: 'trophy', label: 'ליגה' },
+  { name: 'call', icon: 'phone', label: 'שיחה' },
 ];
 
 // The league and AI calls need a backend, so static deploys without one leave them out.
@@ -213,13 +229,13 @@ export default function App() {
 function Screens() {
   const { progress, update, reset } = useProgress();
   const { settings, change: changeSettings } = useSettings();
+  const [reminderOffered, setReminderOffered] = useState(loadReminderOffered);
   const account = useAccount(progress, update);
   const srs = useSrs(progress, account.user !== null);
   const { gems, update: updateGems, reset: resetGems } = useGems();
-  const { pet, update: updatePet } = usePet();
+  const { pet, update: updatePet, reset: resetPet } = usePet();
   const setGemsFromAccount = useCallback((g: GemState) => updateGems(() => g), [updateGems]);
   const setPetFromAccount = useCallback((p: PetState | null) => updatePet(() => p), [updatePet]);
-  // Backs the gems and the pet up to the account (and restores them on a new phone or a reinstall).
   useExtrasSync({
     signedIn: account.user !== null,
     gems,
@@ -230,16 +246,23 @@ function Screens() {
   });
   /** Days a streak freeze covered since the app opened (shown once on the path). */
   const [frozeDays, setFrozeDays] = useState(0);
-  const [screen, setScreen] = useState<Screen>({ name: 'today' });
+  const [screen, setScreen] = useState<Screen>(() =>
+    PASSWORD_RESET && isPasswordRecoveryLink() ? { name: 'reset-password' } : { name: 'today' },
+  );
   const [intro, setIntro] = useState<IntroState | null>(null);
   /** An invite code from a `?join=` link, until the learner joins (or signs in to join). */
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const [duelCode, setDuelCode] = useState<string | null>(null);
   /** Premium and today's call count, as last heard from the server (the call tab refreshes it). */
   const [callStatus, setCallStatus] = useState<CallStatusResponse | null>(null);
+  /** Whether this build offers the premium screen (src/lib/billing.ts premiumOffered). */
+  const [premiumOnSale, setPremiumOnSale] = useState(false);
   const streak = visibleStreak(progress);
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
+  useEffect(() => {
+    void premiumOffered().then(setPremiumOnSale);
+  }, []);
   // Declared before app_open so an opted-out learner sends nothing.
   useEffect(() => setAnalyticsEnabled(settings.analytics), [settings.analytics]);
 
@@ -256,16 +279,6 @@ function Screens() {
 
   // Progress made outside lessons (placement, unit tests, another device) also grows the pet.
   const milestones: Milestones = { xp: progress.xp, lessons: lessonsCompleted(progress), streak };
-  useEffect(() => {
-    if (!pet) return;
-    const grown = growPet(pet, milestones);
-    if (grown.pet === pet) return;
-    updatePet(() => grown.pet);
-    if (grown.gems) updateGems((s) => earn(s, grown.gems));
-    // Only the milestones themselves call for growing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pet !== null, milestones.xp, milestones.lessons, milestones.streak]);
-
   // The home project finishes by the clock, even if the app was closed meanwhile.
   const [homeNotice, setHomeNotice] = useState<string | null>(null);
   const building = pet?.home.project?.id ?? null;
@@ -285,6 +298,16 @@ function Screens() {
     // The pet object changes with every update; only a new project needs a new timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [building]);
+
+  useEffect(() => {
+    if (!pet) return;
+    const grown = growPet(pet, milestones);
+    if (grown.pet === pet) return;
+    updatePet(() => grown.pet);
+    if (grown.gems) updateGems((s) => earn(s, grown.gems));
+    // Only the milestones themselves call for growing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pet !== null, milestones.xp, milestones.lessons, milestones.streak]);
 
   useEffect(() => {
     if (appOpenSent) return;
@@ -350,6 +373,13 @@ function Screens() {
   const duels = useDuels(ACCOUNTS_ENABLED ? userId : null);
   const leagueBadge = groups.unread + duels.unread + duels.unclaimed;
 
+  // The window scrolls, not each screen, so a new screen would open where the last one was
+  // scrolled to (the long path left the profile at its bottom). The path centers itself on the
+  // current lesson.
+  useEffect(() => {
+    if (screen.name !== 'path') window.scrollTo(0, 0);
+  }, [screen.name]);
+
   // A shared invite link opens "my groups" with the code filled in.
   useEffect(() => {
     const code = ACCOUNTS_ENABLED ? takeJoinCode() : null;
@@ -374,7 +404,46 @@ function Screens() {
     void refreshDuels();
   }, [screen.name, refreshGroups, refreshDuels]);
 
+  // The Android back button: a lesson answers it itself (src/lib/back.ts); elsewhere it closes the
+  // unit sheet or goes back one screen, and on the path it leaves the app.
+  useBackFallback(() => {
+    if (intro) {
+      setIntro(null);
+      return true;
+    }
+    switch (screen.name) {
+      case 'path':
+        return false;
+      // A call is ended with its own button, so a stray press doesn't hang up.
+      case 'call-active':
+        return true;
+      case 'game':
+      case 'game-done':
+        setScreen({ name: 'arcade' });
+        return true;
+      case 'auth':
+        setScreen({ name: screen.back === 'onboarding' ? 'path' : screen.back });
+        return true;
+      case 'premium':
+        setScreen({ name: screen.back });
+        return true;
+      case 'reset-password':
+        void api.signOut();
+        setScreen({ name: 'path' });
+        return true;
+      default:
+        setScreen({ name: 'path' });
+        return true;
+    }
+  });
+
   function signedIn(res: AuthResponse, mode: AuthMode, from: AuthFrom, back: Tab | 'onboarding') {
+    // Gems and the pet this learner left on the device when signing out come back with them.
+    const stash = takeUserStash(res.user.id);
+    if (stash) {
+      updateGems(() => stash.gems);
+      updatePet(() => stash.pet);
+    }
     account.signIn(res);
     saveSignupPrompt(retire(loadSignupPrompt()));
     if (mode === 'register') track({ name: 'signup_complete', props: { from } });
@@ -403,6 +472,24 @@ function Screens() {
     if (isGoogleReturn(window.location.hash)) void finish(resumeGoogleSignIn());
     return listenForGoogleReturn((callback) => void finish(completeGoogleSignIn(callback)));
   }, []);
+  /**
+   * Signing out leaves a fresh guest on the device: the account's progress and reviews stay on the
+   * server (sent one last time first), and its device-only gems and pet are put aside for its next
+   * sign-in, so neither the guest nor the next learner to sign in here inherits them.
+   */
+  async function signOut() {
+    const user = account.user;
+    if (!user) return;
+    // A slow network doesn't hold the sign-out for long; whatever didn't get through is lost.
+    await Promise.race([Promise.all([account.sync(), srs.flush()]), new Promise((done) => setTimeout(done, 5_000))]);
+    stashUserData(user.id, { gems, pet });
+    account.signOut();
+    reset();
+    srs.clear();
+    resetGems();
+    resetPet();
+    setScreen({ name: 'path' });
+  }
 
   /** The pet's part in a finished lesson or review: it grows, advances today's challenge and reacts. */
   function petReaction(
@@ -419,10 +506,10 @@ function Screens() {
     const rewards: Reward[] = [];
     if (grown.gems) {
       const label = grown.evolvedTo === 1 ? `${pet.name} בקעה מהביצה!` : `${pet.name} התפתחה!`;
-      rewards.push({ icon: '🐣', label, gems: grown.gems });
+      rewards.push({ icon: 'egg', label, gems: grown.gems });
     }
     if (challenge.completed) {
-      rewards.push({ icon: '⚡', label: `האתגר של ${pet.name}: ${challenge.completed.title}`, gems: challenge.gems });
+      rewards.push({ icon: 'zap', label: `האתגר של ${pet.name}: ${challenge.completed.title}`, gems: challenge.gems });
     }
     const line = reactionLine(challenge.pet, {
       kind,
@@ -461,12 +548,27 @@ function Screens() {
     );
   }
 
+  if (screen.name === 'reset-password') {
+    return (
+      <ResetPassword
+        onDone={(res) => signedIn(res, 'login', 'profile', 'path')}
+        onCancel={() => {
+          // The link signed supabase-js in; without a new password the learner stays a guest.
+          void api.signOut();
+          setScreen({ name: 'today' });
+        }}
+        onNewLink={() => setScreen({ name: 'auth', back: 'path', mode: 'forgot', from: 'profile' })}
+      />
+    );
+  }
+
   if (needsOnboarding(progress)) {
     return (
       <Onboarding
-        onDone={(goal) => {
+        onDone={(goal, level) => {
           update((p) => setDailyGoal(p, goal));
-          track({ name: 'onboarding_complete', props: { dailyGoal: goal } });
+          track({ name: 'onboarding_complete', props: { dailyGoal: goal, level } });
+          if (level === 'some') setScreen({ name: 'placement', ...startPlacement() });
         }}
         onSignIn={
           ACCOUNTS_ENABLED
@@ -482,6 +584,8 @@ function Screens() {
     const review = lessonId === null;
     return (
       <LessonScreen
+        // A review started from the out-of-hearts screen replaces the lesson: start it fresh.
+        key={lessonId ?? 'review'}
         exercises={exercises}
         lessonId={lessonId}
         hearts={review ? null : progress.hearts + gems.bonusHearts}
@@ -490,6 +594,9 @@ function Screens() {
         tip={screen.tip}
         tipTitle={screen.tipTitle}
         boxOf={review ? (key) => srs.store.items[key]?.box : undefined}
+        nextHeartAt={progress.heartsUpdatedAt + HEART_REFILL_MS}
+        onReview={srs.due > 0 || canPractice(progress) ? startReview : undefined}
+        onShop={() => setScreen({ name: 'shop' })}
         onFinish={(raw) => {
           const durationMs = Math.min(MAX_DURATION_MS, Math.max(0, raw.durationMs));
           if (review) {
@@ -564,11 +671,18 @@ function Screens() {
   if (screen.name === 'placement') {
     return (
       <QuizScreen
-        badge="🎯 מבחן מיקום"
+        badge={
+          <>
+            <Icon name="target" /> מבחן מיקום
+          </>
+        }
         exercises={screen.exercises}
+        initialAnswers={screen.answers}
         stop={placementDone}
+        onAnswer={(answers) => savePlacement({ exercises: screen.exercises, answers })}
         onQuit={() => setScreen({ name: 'path' })}
         onFinish={(answers) => {
+          clearPlacement();
           const units = unitsPassed(answers);
           if (units > 0) {
             const after = applyPlacement(progress, units);
@@ -589,7 +703,11 @@ function Screens() {
     const { unit } = screen;
     return (
       <QuizScreen
-        badge="🏆 מבחן יחידה"
+        badge={
+          <>
+            <Icon name="trophy" /> מבחן יחידה
+          </>
+        }
         exercises={screen.exercises}
         onQuit={() => setScreen({ name: 'path' })}
         onFinish={(answers) => {
@@ -636,7 +754,7 @@ function Screens() {
         pet={pet && screen.petLine && <PetBubble pet={pet} xp={progress.xp} line={screen.petLine} />}
         onContinue={() => setScreen({ name: 'path' })}
         signupPrompt={
-          signup && (
+          signup ? (
             <SignupPrompt
               onAccept={() => {
                 track({ name: 'signup_prompt_accepted', props: { ...signup } });
@@ -648,6 +766,27 @@ function Screens() {
                 setScreen({ ...screen, signup: null });
               }}
             />
+          ) : (
+            screen.kind === 'lesson' &&
+            shouldOfferReminder({
+              native: remindersNative,
+              reminderOn: settings.reminder,
+              offered: reminderOffered,
+              lessonsCompleted: lessonsCompleted(progress),
+            }) && (
+              <ReminderOffer
+                time={settings.reminderTime}
+                onAccept={() => {
+                  changeSettings({ reminder: true });
+                  saveReminderOffered();
+                  setReminderOffered(true);
+                }}
+                onDismiss={() => {
+                  saveReminderOffered();
+                  setReminderOffered(true);
+                }}
+              />
+            )
           )
         }
       />
@@ -691,7 +830,15 @@ function Screens() {
       <CallScreen
         key={screen.persona.id}
         persona={screen.persona}
-        onEnd={(result) => setScreen({ name: 'call-summary', result })}
+        onEnd={(result) => {
+          const xp = callXp(result.turns);
+          if (xp > 0) {
+            const after = completePractice(progress, xp);
+            update((p) => completePractice(p, xp));
+            void account.sync(after);
+          }
+          setScreen({ name: 'call-summary', result, xp });
+        }}
         onBack={() => setScreen({ name: 'call' })}
         onCallsToday={onCallsToday}
         onBlocked={(error) => {
@@ -711,6 +858,7 @@ function Screens() {
     return (
       <CallSummary
         result={screen.result}
+        xp={screen.xp}
         onNewCall={() => setScreen({ name: 'call' })}
         onBack={() => setScreen({ name: 'path' })}
       />
@@ -725,13 +873,14 @@ function Screens() {
       lessonId,
       props: { catchup: isCatchUp(progress, lessonId), attempt: (progress.completed[lessonId] ?? 0) + 1 },
     });
+    const generated = generateExercises(found.lesson);
     setScreen({
       name: 'lesson',
       lessonId,
-      exercises:
-        canListen && settings.speaking
-          ? generateExercises(found.lesson)
-          : withoutSpeaking(generateExercises(found.lesson)),
+      exercises: markNewWords(
+        canListen && settings.speaking ? generated : withoutSpeaking(generated),
+        (key) => key in srs.store.items,
+      ),
       tip: found.lesson.tip,
       tipTitle: found.lesson.title,
     });
@@ -796,23 +945,36 @@ function Screens() {
         hearts={progress.hearts + gems.bonusHearts}
         gems={gems.gems}
         onGems={goShop}
+        onToday={() => {
+          setIntro(null);
+          setScreen({ name: 'today' });
+        }}
+        todayActive={screen.name === 'today'}
         premium={premium}
+        name={account.user?.displayName ?? null}
+        avatar={avatarEmoji(gems)}
+        onProfile={() => {
+          setIntro(null);
+          setScreen({ name: 'profile' });
+        }}
       />
       <main className="content" key={screen.name}>
         {screen.name === 'path' && frozeDays > 0 && (
           <p className="freeze-banner pop" role="status">
-            🧊 הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו תורכם!
+            <Icon name="snowflake" /> הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}).
+            עכשיו תורכם!
           </p>
         )}
         {screen.name === 'today' && <h1 className="today-title">היום שלי</h1>}
         {screen.name === 'today' && (
           <button type="button" className="btn primary today-continue" onClick={() => setScreen({ name: 'path' })}>
-            📖 המשיכו ללמוד
+            <Icon name="book-open" /> המשיכו ללמוד
           </button>
         )}
         {screen.name === 'today' && frozeDays > 0 && (
           <p className="freeze-banner pop" role="status">
-            🧊 הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו תורכם!
+            <Icon name="snowflake" /> הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו
+            תורכם!
           </p>
         )}
         {screen.name === 'today' && <DailyGoalCard progress={progress} due={srs.due} onReview={startReview} />}
@@ -879,26 +1041,12 @@ function Screens() {
             onToggleAccessory={(id) => updatePet((p) => p && toggleAccessory(p, id))}
             onDesign={(design) => updatePet((p) => p && applyDesign(p, design))}
             onPremium={
-              CALLS_ENABLED && PREMIUM_ON_SALE && !CALLS_LOCKED
+              CALLS_ENABLED && premiumOnSale && !CALLS_LOCKED
                 ? () => setScreen({ name: 'premium', back: 'pet' })
                 : undefined
             }
             onLeague={ACCOUNTS_ENABLED ? () => setScreen({ name: 'league', view: 'mine' }) : undefined}
           />
-        )}
-        {screen.name === 'path' && (
-          <button type="button" className="arcade-card" onClick={() => setScreen({ name: 'arcade' })}>
-            <span className="arcade-card-icon" aria-hidden="true">
-              🎮
-            </span>
-            <span className="arcade-card-text">
-              <strong>ארקייד</strong>
-              <span className="muted">משחקי מילים שנפתחים בהתקדמות וביהלומים</span>
-            </span>
-            <span className="arcade-card-go" aria-hidden="true">
-              ‹
-            </span>
-          </button>
         )}
         {screen.name === 'arcade' && (
           <Arcade
@@ -921,7 +1069,7 @@ function Screens() {
             onStart={startLesson}
             onReview={startReview}
             onIntro={showIntro}
-            onPlacement={() => setScreen({ name: 'placement', exercises: placementQuestions() })}
+            onPlacement={() => setScreen({ name: 'placement', ...startPlacement() })}
             onUnitTest={startUnitTest}
           />
         )}
@@ -939,7 +1087,7 @@ function Screens() {
               updateGems((s) => earn(s, amount + (shared?.gems ?? 0)));
               const accessory = shared?.newAccessories[0];
               if (!pet || !accessory) return null;
-              return `🐾 ${pet.name} קיבלה ${accessory.name} ${accessory.icon} – פרס משותף לכל הקבוצה!`;
+              return `${pet.name} קיבלה ${accessory.name} ${accessory.icon} – פרס משותף לכל הקבוצה!`;
             }}
             joinCode={joinCode}
             onJoinCodeUsed={() => setJoinCode(null)}
@@ -952,10 +1100,11 @@ function Screens() {
               updateGems((s) => earn(s, gems + (won?.gems ?? 0)));
               const accessory = won?.newAccessories[0];
               if (!pet || !accessory) return null;
-              return `🐾 ${pet.name} קיבלה ${accessory.name} ${accessory.icon}!`;
+              return `${pet.name} קיבלה ${accessory.name} ${accessory.icon}!`;
             }}
             duelCode={duelCode}
             onDuelCodeUsed={() => setDuelCode(null)}
+            guestXp={account.user ? 0 : progress.xp}
           />
         )}
         {screen.name === 'call' && (
@@ -965,7 +1114,7 @@ function Screens() {
             onStatus={setCallStatus}
             onSignIn={goAuth}
             onCall={(persona) => setScreen({ name: 'call-active', persona })}
-            onPremium={PREMIUM_ON_SALE ? () => setScreen({ name: 'premium', back: 'call' }) : undefined}
+            onPremium={premiumOnSale ? () => setScreen({ name: 'premium', back: 'call' }) : undefined}
           />
         )}
         {screen.name === 'profile' && (
@@ -977,7 +1126,7 @@ function Screens() {
             subscription={premium ? subscriptionText(callStatus) : ''}
             onPremium={
               // Premium is the calls, so it isn't offered while the call tab is locked.
-              CALLS_ENABLED && PREMIUM_ON_SALE && !CALLS_LOCKED
+              CALLS_ENABLED && premiumOnSale && !CALLS_LOCKED
                 ? () => setScreen({ name: 'premium', back: 'profile' })
                 : undefined
             }
@@ -986,7 +1135,7 @@ function Screens() {
             onSettings={changeSettings}
             onGoal={(xp) => update((p) => setDailyGoal(p, xp))}
             onSignIn={ACCOUNTS_ENABLED ? goAuth : undefined}
-            onSignOut={account.signOut}
+            onSignOut={() => void signOut()}
             onDeleteAccount={account.deleteAccount}
             onSync={() => void account.sync()}
             avatar={avatarEmoji(gems)}
@@ -1026,7 +1175,7 @@ function Screens() {
                 setScreen({ name: tab.name });
               }}
             >
-              <span aria-hidden="true">{locked ? '🔒' : tab.icon}</span> <span>{tab.label}</span>
+              <Icon name={locked ? 'lock' : tab.icon} size={22} /> <span className="nav-label">{tab.label}</span>
               {tab.name === 'league' && leagueBadge > 0 && screen.name !== 'league' && (
                 <span className="badge nav-badge" aria-label={`${leagueBadge} עדכונים חדשים בליגה`}>
                   {leagueBadge}

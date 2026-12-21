@@ -5,6 +5,8 @@ import {
   appendReply,
   appendUser,
   callsLeft,
+  callXp,
+  CALL_XP_MAX,
   canTalk,
   cleanMessage,
   formatDuration,
@@ -13,6 +15,7 @@ import {
   retryRequest,
   startCall,
   turnRequest,
+  wordRequest,
   type CallState,
 } from './call';
 
@@ -108,6 +111,25 @@ describe('turnRequest', () => {
     });
     expect(retryRequest(startCall(friend))).toBeNull();
   });
+
+  it('sends the pace only when slow', () => {
+    const call = startCall(friend);
+    expect(turnRequest(call, 'hi', 'normal')).not.toHaveProperty('pace');
+    expect(turnRequest(call, 'hi', 'slow').pace).toBe('slow');
+    expect(retryRequest(appendUser(call, 'hi'), 'slow')?.pace).toBe('slow');
+  });
+
+  it("sends the teacher's correction level only when it isn't the default", () => {
+    const teacherCall = startCall(teacher);
+    expect(turnRequest(teacherCall, 'hi', 'normal', 'normal')).not.toHaveProperty('correctionLevel');
+    expect(turnRequest(teacherCall, 'hi', 'normal', 'light').correctionLevel).toBe('light');
+    expect(retryRequest(appendUser(teacherCall, 'hi'), 'normal', 'full')?.correctionLevel).toBe('full');
+    expect(turnRequest(startCall(friend), 'hi', 'normal', 'full')).not.toHaveProperty('correctionLevel');
+  });
+
+  it('turns a Hebrew word into a "how do I say" question', () => {
+    expect(wordRequest(' שולחן ')).toBe('How do I say "שולחן" in English?');
+  });
 });
 
 describe('cleanMessage', () => {
@@ -137,5 +159,21 @@ describe('daily calls', () => {
   it('says how many are left, with the singular for one', () => {
     expect(remainingText(7, 10)).toBe('נשארו לכם 7 מתוך 10 שיחות היום');
     expect(remainingText(1, 10)).toBe('נשארה לכם שיחה אחת מתוך 10 היום');
+  });
+});
+
+describe('callXp', () => {
+  it('pays nothing for a call without sentences', () => {
+    expect(callXp(0)).toBe(0);
+    expect(callXp(-3)).toBe(0);
+  });
+
+  it('pays a couple of points per sentence', () => {
+    expect(callXp(1)).toBe(2);
+    expect(callXp(5)).toBe(10);
+  });
+
+  it('caps what one call can pay', () => {
+    expect(callXp(1000)).toBe(CALL_XP_MAX);
   });
 });

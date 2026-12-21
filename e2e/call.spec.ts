@@ -3,7 +3,7 @@ import type { CallStatusResponse, CallTurnRequest, CallTurnResponse } from '../s
 import { AUTH_KEY, openFresh, recordSpeech, seedProgress, toPath } from './helpers';
 
 /**
- * AI video call: the status and turn endpoints are mocked, and the learner types (recordSpeech()
+ * AI phone call: the status and turn endpoints are mocked, and the learner types (recordSpeech()
  * hides speech recognition, so the keyboard fallback is shown). Calls need a signed-in premium
  * account: the learner registers on the e2e server and the status says whether they're premium.
  */
@@ -139,6 +139,33 @@ test('a premium learner sees the calls left, and the teacher replies and correct
   await expect(page.locator('.calls-left')).toHaveText(/נשארו לכם 7 מתוך 10 שיחות היום/);
 });
 
+test("the learner picks how picky the teacher is, and it's sent with the turn and remembered", async ({ page }) => {
+  await openSignedIn(page, premium());
+  const requests = await mockTurn(page, () => ({ reply: 'Nice! What did you do?', replyHe: 'יפה!', corrections: [] }));
+  await callPersona(page, 'Emma');
+  const levels = page.getByRole('radiogroup', { name: 'מה המורה מתקנת' });
+  await expect(levels.getByRole('radio', { name: 'דקדוק' })).toHaveAttribute('aria-checked', 'true');
+
+  await levels.getByRole('radio', { name: 'הכול, גם ניסוח' }).click();
+  await expect(levels.getByRole('radio', { name: 'הכול, גם ניסוח' })).toHaveAttribute('aria-checked', 'true');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/correction-level.png` });
+  await say(page, 'I did a photo');
+  await expect(page.locator('.caption.them')).toContainText('What did you do?');
+  expect(requests[0].correctionLevel).toBe('full');
+
+  await levels.getByRole('radio', { name: 'רק טעויות גדולות' }).click();
+  await say(page, 'It was fun');
+  await expect.poll(() => requests[1]?.correctionLevel).toBe('light');
+
+  // The next call starts with the same choice.
+  await page.getByRole('button', { name: 'ניתוק השיחה' }).click();
+  await page.locator('.call-summary').getByRole('button', { name: 'שיחה חדשה' }).click();
+  await callPersona(page, 'Emma');
+  await expect(
+    page.getByRole('radiogroup', { name: 'מה המורה מתקנת' }).getByRole('radio', { name: 'רק טעויות גדולות' }),
+  ).toHaveAttribute('aria-checked', 'true');
+});
+
 test('the friend never shows corrections', async ({ page }) => {
   await openSignedIn(page, premium());
   await mockTurn(page, (req) => ({
@@ -152,6 +179,7 @@ test('the friend never shows corrections', async ({ page }) => {
   await expect(page.locator('.caption.them')).toContainText('Tell me more.');
   await expect(page.locator('.caption.you')).toContainText('I go to party');
   await expect(page.locator('.caption-corrections')).toHaveCount(0);
+  await expect(page.locator('.call-level')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'ניתוק השיחה' }).click();
   await expect(page.locator('.call-summary')).toBeVisible();
@@ -184,7 +212,7 @@ test('a guest is invited to sign in, and the characters are a teaser', async ({ 
     return route.abort();
   });
   await openCallTab(page);
-  await expect(page.getByText('שיחות וידאו זמינות למנויי פרימיום. התחברו כדי להמשיך')).toBeVisible();
+  await expect(page.getByText('שיחות טלפון זמינות למנויי פרימיום. התחברו כדי להמשיך')).toBeVisible();
   await expect(page.locator('.persona-call').first()).toBeDisabled();
   expect(statusCalls).toBe(0);
   await page.locator('.call-gate').getByRole('button', { name: 'התחברות' }).click();
@@ -194,7 +222,7 @@ test('a guest is invited to sign in, and the characters are a teaser', async ({ 
 test('a signed-in learner without premium sees the locked teaser', async ({ page }) => {
   await openSignedIn(page, { premium: false, callsToday: 0, callsPerDay: 10 });
   await openCallTab(page);
-  await expect(page.getByText('🔒 שיחות וידאו הן חלק מפרימיום')).toBeVisible();
+  await expect(page.getByText('שיחות טלפון הן חלק מפרימיום')).toBeVisible();
   await expect(page.locator('.persona-card')).toHaveCount(4);
   for (const button of await page.locator('.persona-call').all()) await expect(button).toBeDisabled();
   await expect(page.locator('.calls-left')).toHaveCount(0);
@@ -204,28 +232,28 @@ test('a signed-in learner without premium sees the locked teaser', async ({ page
 test('the premium screen opens from the call tab; on the website it points to the Play app', async ({ page }) => {
   await openSignedIn(page, { premium: false, callsToday: 0, callsPerDay: 10 });
   await openCallTab(page);
-  await page.getByRole('button', { name: '👑 לפרטים על פרימיום' }).click();
+  await page.getByRole('button', { name: 'לפרטים על פרימיום' }).click();
   await expect(page.getByRole('heading', { name: /פרימיום/ })).toBeVisible();
-  await expect(page.getByText('עד 10 שיחות וידאו ביום', { exact: false })).toBeVisible();
+  await expect(page.getByText('עד 10 שיחות טלפון ביום', { exact: false })).toBeVisible();
   // Billing is only in the Google Play build: no plans or buy button here.
   await expect(page.getByText('ההצטרפות לפרימיום נעשית באפליקציה', { exact: false })).toBeVisible();
   await expect(page.locator('.paywall-plan')).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/paywall-web.png`, fullPage: true });
   await page.getByRole('button', { name: 'חזרה' }).click();
-  await expect(page.getByText('🔒 שיחות וידאו הן חלק מפרימיום')).toBeVisible();
+  await expect(page.getByText('שיחות טלפון הן חלק מפרימיום')).toBeVisible();
 });
 
 test('a subscriber sees when premium renews on the profile and the premium screen', async ({ page }) => {
   await openSignedIn(page, { ...premium(), premiumUntil: '2026-11-21T12:00:00.000Z', willRenew: true });
   await expect(page.locator('.top-bar .premium-badge')).toBeVisible();
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   const card = page.locator('.premium-card');
   await expect(card).toContainText('מתחדש ב־21 בנובמבר 2026');
   await card.getByRole('button', { name: 'פרטי המנוי' }).click();
-  await expect(page.getByText('המנוי שלך פעיל.')).toBeVisible();
+  await expect(page.getByText('המנוי שלכם פעיל.')).toBeVisible();
   await expect(page.getByText('מתחדש ב־21 בנובמבר 2026')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/paywall-subscriber.png`, fullPage: true });
-  await page.getByRole('button', { name: 'לשיחות 📞' }).click();
+  await page.getByRole('button', { name: 'לשיחות' }).click();
   await expect(page.locator('.calls-left')).toBeVisible();
 });
 
@@ -240,7 +268,7 @@ test('a tester gets one short trial call a day', async ({ page }) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/tester.png`, fullPage: true });
 
   status.callsToday = 1;
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   await openCallTab(page);
   await expect(page.getByText('השיחה של היום כבר נוצלה. נתראה מחר!')).toBeVisible();
   for (const button of await page.locator('.persona-call').all()) await expect(button).toBeDisabled();
@@ -258,7 +286,7 @@ test('reaching the daily limit mid-call ends it with a Hebrew message', async ({
   const status = premium(9);
   await openSignedIn(page, status);
   await page.route('**/api/call/turn', (route) =>
-    route.fulfill({ status: 429, json: { error: 'daily_limit', message: 'הגעתם ל־10 שיחות היום. נתראה מחר! 🌙' } }),
+    route.fulfill({ status: 429, json: { error: 'daily_limit', message: 'הגעתם ל־10 שיחות היום. נתראה מחר!' } }),
   );
   await expect(page.locator('.path')).toBeVisible();
   await callPersona(page, 'Daniel');
