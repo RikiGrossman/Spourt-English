@@ -23,11 +23,40 @@ describe('buildSystemPrompt', () => {
 
   it('only lets the teacher correct', () => {
     expect(buildSystemPrompt(teacher)).toMatch(/LAST message only/);
+    expect(buildSystemPrompt(teacher)).toMatch(/the whole "reply" is ONLY the correction/);
+    expect(buildSystemPrompt(friend)).not.toMatch(/How you say a correction/);
     expect(buildSystemPrompt(friend)).toMatch(/NEVER correct/);
     expect(buildSystemPrompt(friend)).toContain('"corrections": [] (always empty');
     expect(buildSystemPrompt(findPersona('barista') as Persona)).toMatch(/Sunny Café.*London/);
     expect(buildSystemPrompt(findPersona('barista') as Persona)).toContain('£');
     expect(buildSystemPrompt(findPersona('interviewer') as Persona)).toMatch(/about 6 questions/);
+  });
+
+  it('lets the interviewer follow the job and work topics the learner chooses', () => {
+    const prompt = buildSystemPrompt(findPersona('interviewer') as Persona);
+    expect(prompt).toMatch(/interview them for THAT job/);
+    expect(prompt).toMatch(/Never ask a question the learner already answered/);
+    expect(prompt).toMatch(/Follow the learner's lead on anything connected to work/);
+    expect(prompt).not.toMatch(/for a teenager/);
+  });
+});
+
+describe('buildSystemPrompt extras', () => {
+  it('tells every character how to answer "how do I say…"', () => {
+    for (const persona of PERSONAS) expect(buildSystemPrompt(persona)).toMatch(/how do I say shulchan/);
+  });
+
+  it('asks for shorter, simpler turns only when the pace is slow', () => {
+    expect(buildSystemPrompt(teacher)).not.toMatch(/finding it hard right now/);
+    expect(buildSystemPrompt(teacher, 'normal')).not.toMatch(/finding it hard right now/);
+    expect(buildSystemPrompt(teacher, 'slow')).toMatch(/finding it hard right now/);
+  });
+
+  it("sets the teacher's correction level, grammar by default", () => {
+    expect(buildSystemPrompt(teacher)).toMatch(/Correction level: grammar/);
+    expect(buildSystemPrompt(teacher, 'normal', 'light')).toMatch(/Correction level: big mistakes only/);
+    expect(buildSystemPrompt(teacher, 'normal', 'full')).toMatch(/ALSO correct word choice/);
+    expect(buildSystemPrompt(friend, 'normal', 'full')).not.toMatch(/Correction level/);
   });
 });
 

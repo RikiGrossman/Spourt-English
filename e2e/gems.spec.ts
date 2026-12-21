@@ -1,5 +1,5 @@
 /**
- * Gems 💎: a daily chest, gems and quest rewards for a lesson, and the shop.
+ * Gems: a daily chest, gems and quest rewards for a lesson, and the shop.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { finishLesson, lesson, openFresh, openLesson } from './helpers';
@@ -44,7 +44,12 @@ test('the daily chest, a lesson and the shop', async ({ page }) => {
     .locator('.bottom-nav')
     .getByRole('button', { name: /היום שלי/ })
     .click();
-  await expect(page.locator('.quests li.done')).not.toHaveCount(0);
+  // The quests fold into one line on the path; it counts the done ones and opens the list.
+  const quests = page.getByRole('button', { name: /משימות יומיות/ });
+  await expect(quests).toHaveAttribute('aria-expanded', 'false');
+  await expect(quests).not.toContainText('0/3');
+  await quests.click();
+  await expect(page.locator('.quests li.done').first()).toBeVisible();
 
   // The shop: buying bonus hearts raises the hearts in the top bar.
   await page.locator('.gem-stat').click();
@@ -53,5 +58,5 @@ test('the daily chest, a lesson and the shop', async ({ page }) => {
   const before = Number((await page.locator('.gem-count').textContent())!);
   await page.getByRole('button', { name: /קנייה: 3 לבבות בונוס/ }).click();
   await expect(page.locator('.gem-count')).toHaveText(String(before - 30));
-  await expect(page.locator('.top-stats')).toContainText('❤️ 8');
+  await expect(page.locator('.hearts-stat')).toHaveText('8');
 });

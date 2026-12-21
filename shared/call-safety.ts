@@ -1,5 +1,5 @@
 /**
- * Deterministic guards for the AI "video call" (contract: shared/call.ts), used by the server before and after
+ * Deterministic guards for the AI "phone call" (contract: shared/call.ts), used by the server before and after
  * the model: keyword/regex checks in English and Hebrew, safe in-character replies, and request validation.
  * Pure TypeScript with no imports except './call', so it runs in Node, the browser and Deno.
  *
@@ -179,11 +179,12 @@ function sanitizeHistoryEntry(value: unknown): CallMessage | null {
 /**
  * Validates a POST /api/call/turn body: a known persona, a non-empty message of at most
  * CALL_LIMITS.maxMessageChars, and a history of valid lines (invalid ones dropped, each truncated, only the last
- * CALL_LIMITS.maxHistory kept). Returns null when the body is unusable.
+ * CALL_LIMITS.maxHistory kept). `pace` is kept only when it is 'slow', `correctionLevel` only when it is 'light' or
+ * 'full'. Returns null when the body is unusable.
  */
 export function sanitizeTurnRequest(body: unknown): CallTurnRequest | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-  const { persona, message, history } = body as Record<string, unknown>;
+  const { persona, message, history, pace, correctionLevel } = body as Record<string, unknown>;
   if (typeof persona !== 'string' || !findPersona(persona)) return null;
   if (typeof message !== 'string') return null;
   const text = cleanText(message);
@@ -194,5 +195,8 @@ export function sanitizeTurnRequest(body: unknown): CallTurnRequest | null {
         .filter((m): m is CallMessage => m !== null)
         .slice(-CALL_LIMITS.maxHistory)
     : [];
-  return { persona: persona as PersonaId, message: text, history: lines };
+  const req: CallTurnRequest = { persona: persona as PersonaId, message: text, history: lines };
+  if (pace === 'slow') req.pace = 'slow';
+  if (correctionLevel === 'light' || correctionLevel === 'full') req.correctionLevel = correctionLevel;
+  return req;
 }

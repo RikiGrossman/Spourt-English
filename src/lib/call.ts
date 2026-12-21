@@ -1,6 +1,8 @@
 import {
   CALL_LIMITS,
   type CallMessage,
+  type CallPace,
+  type CorrectionLevel,
   type CallStatusResponse,
   type CallTurnRequest,
   type CallTurnResponse,
@@ -9,7 +11,7 @@ import {
 } from '../../shared/call';
 
 /**
- * Conversation state of an AI "video call" (src/components/call/). Pure functions, so the
+ * Conversation state of an AI "phone call" (src/components/call/). Pure functions, so the
  * screen stays thin and the rules are tested in call.test.ts.
  */
 
@@ -61,21 +63,59 @@ export function appendReply(state: CallState, res: CallTurnResponse): CallState 
 
 /**
  * The request for the learner's `message`: the latest CALL_LIMITS.maxHistory lines of the
- * conversation before it (plain role/text only), oldest first.
+ * conversation before it (plain role/text only), oldest first. `pace` is sent only when slow, `level` (the teacher's
+ * correction level) only when it isn't the default.
  */
-export function turnRequest(state: CallState, message: string): CallTurnRequest {
-  return {
+export function turnRequest(
+  state: CallState,
+  message: string,
+  pace: CallPace = 'normal',
+  level: CorrectionLevel = 'normal',
+): CallTurnRequest {
+  const req: CallTurnRequest = {
     persona: state.persona.id,
     history: state.lines.slice(-CALL_LIMITS.maxHistory).map(({ role, text }) => ({ role, text })),
     message,
   };
+  if (pace === 'slow') req.pace = 'slow';
+  if (level !== 'normal' && state.persona.corrects) req.correctionLevel = level;
+  return req;
 }
 
 /** The request for a learner line that is already on the call (sending it again after an error). */
-export function retryRequest(state: CallState): CallTurnRequest | null {
+export function retryRequest(
+  state: CallState,
+  pace: CallPace = 'normal',
+  level: CorrectionLevel = 'normal',
+): CallTurnRequest | null {
   const last = state.lines.at(-1);
   if (last?.role !== 'user') return null;
-  return turnRequest({ ...state, lines: state.lines.slice(0, -1) }, last.text);
+  return turnRequest({ ...state, lines: state.lines.slice(0, -1) }, last.text, pace, level);
+}
+
+const CORRECTION_LEVEL_KEY = 'spourt-english:call-correction-level:v1';
+
+/** The teacher's correction level the learner picked last time on this device ('normal' if none). */
+export function loadCorrectionLevel(): CorrectionLevel {
+  try {
+    const saved = localStorage.getItem(CORRECTION_LEVEL_KEY);
+    return saved === 'light' || saved === 'full' ? saved : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+
+export function saveCorrectionLevel(level: CorrectionLevel) {
+  try {
+    localStorage.setItem(CORRECTION_LEVEL_KEY, level);
+  } catch {
+    // Private mode or storage blocked: the choice just lasts for this call.
+  }
+}
+
+/** What the learner sends when they say a Hebrew word into the "how do you say…?" microphone. */
+export function wordRequest(hebrew: string): string {
+  return `How do I say "${hebrew.trim()}" in English?`;
 }
 
 export function learnerTurns(state: CallState): number {
@@ -90,6 +130,15 @@ export function canTalk(state: CallState): boolean {
 /** Every correction in the call, in order, for the "what we learned" summary. */
 export function allCorrections(state: CallState): Correction[] {
   return state.lines.flatMap((l) => l.corrections ?? []);
+}
+
+/** XP for each sentence the learner said on a call, and the most one call can pay. */
+export const CALL_XP_PER_TURN = 2;
+export const CALL_XP_MAX = 30;
+
+/** Points earned by a finished call: a couple per sentence the learner said, capped. */
+export function callXp(turns: number): number {
+  return Math.min(CALL_XP_MAX, Math.max(0, Math.floor(turns)) * CALL_XP_PER_TURN);
 }
 
 /** `mm:ss` (minutes keep counting past 59). */

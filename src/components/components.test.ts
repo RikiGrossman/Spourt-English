@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateAuth } from './AuthScreen';
 import { validateNewPassword } from './ResetPassword';
 import { isPasswordRecoveryLink } from '../lib/config';
-import { reviewButtonState } from './LearningPath';
+import { reviewButtonState, trailPath } from './LearningPath';
 import { itemAnswers, lessonResult } from './LessonScreen';
 import { parseRichTip } from './RichTip';
 import type { Exercise } from '../types';
@@ -38,17 +38,17 @@ describe('validateAuth', () => {
 });
 
 describe('reviewButtonState (US-R1)', () => {
-  it('AC1: nothing due and a completed lesson → "💪 תרגול", enabled, no card', () => {
-    expect(reviewButtonState(0, true)).toEqual({ label: '💪 תרגול', disabled: false, pinned: false });
+  it('AC1: nothing due and a completed lesson → "תרגול", enabled, no card', () => {
+    expect(reviewButtonState(0, true)).toEqual({ icon: 'dumbbell', label: 'תרגול', disabled: false, pinned: false });
   });
 
-  it('AC2: 2 due → "🧠 חזרה (2)" without a pinned card', () => {
-    expect(reviewButtonState(2, true)).toEqual({ label: '🧠 חזרה (2)', disabled: false, pinned: false });
+  it('AC2: 2 due → "חזרה (2)" without a pinned card', () => {
+    expect(reviewButtonState(2, true)).toEqual({ icon: 'brain', label: 'חזרה (2)', disabled: false, pinned: false });
   });
 
   it('AC3: 3 or more due → the card is pinned', () => {
     expect(reviewButtonState(3, true).pinned).toBe(true);
-    expect(reviewButtonState(12, true)).toMatchObject({ label: '🧠 חזרה (12)', pinned: true });
+    expect(reviewButtonState(12, true)).toMatchObject({ label: 'חזרה (12)', pinned: true });
   });
 
   it('AC4: nothing completed → disabled', () => {
@@ -135,5 +135,21 @@ describe('password reset', () => {
     expect(isPasswordRecoveryLink('#access_token=x&expires_in=3600&type=recovery')).toBe(true);
     expect(isPasswordRecoveryLink('#access_token=x&type=signup')).toBe(false);
     expect(isPasswordRecoveryLink('')).toBe(false);
+  });
+});
+
+describe('trailPath', () => {
+  it('is empty for fewer than two bubbles', () => {
+    expect(trailPath([])).toBe('');
+    expect(trailPath([{ x: 10, y: 10 }])).toBe('');
+  });
+
+  it('joins the bubbles with S-curves that leave and enter each one vertically', () => {
+    expect(
+      trailPath([
+        { x: 100, y: 0 },
+        { x: 160, y: 100 },
+      ]),
+    ).toBe('M 100 0 C 100 50 160 50 160 100');
   });
 });

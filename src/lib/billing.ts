@@ -21,6 +21,13 @@ export const REVENUECAT_ANDROID_KEY: string = import.meta.env.VITE_REVENUECAT_AN
  */
 export const PREMIUM_ON_SALE = Boolean(REVENUECAT_ANDROID_KEY);
 
+/**
+ * Whether the website and the sideloaded APK advertise premium too (VITE_PREMIUM_PUBLIC=true, set at
+ * the public launch). Before that only the Play edition offers it, so closed testers can buy while
+ * the other builds keep saying "coming soon" instead of linking to a Play listing that isn't public.
+ */
+const PREMIUM_PUBLIC = import.meta.env.VITE_PREMIUM_PUBLIC === 'true';
+
 /** The Play edition's application id (android/app/build.gradle, flavor "play"). */
 export const PLAY_PACKAGE = 'com.baktana.english';
 /** The subscription's product id in Play Console → Monetize → Subscriptions. */
@@ -52,6 +59,13 @@ export function billingSupport(): Promise<BillingSupport> {
     !play ? 'elsewhere' : REVENUECAT_ANDROID_KEY && USE_SUPABASE ? 'store' : 'unconfigured',
   );
   return support;
+}
+
+/** Whether this build offers the premium screen: see PREMIUM_ON_SALE and PREMIUM_PUBLIC. */
+export async function premiumOffered(): Promise<boolean> {
+  if (!PREMIUM_ON_SALE) return false;
+  const s = await billingSupport();
+  return s === 'store' || (s === 'elsewhere' && PREMIUM_PUBLIC);
 }
 
 // ---------- Plans (pure, tested) ----------
@@ -172,8 +186,12 @@ function serialized<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** RevenueCat, logged in as this learner. */
-async function purchasesFor(userId: string): Promise<PurchasesModule['Purchases']> {
+/**
+ * RevenueCat, logged in as this learner. The plugin comes back wrapped in an object because it is
+ * a Capacitor proxy that answers every property, `then` included: resolving a promise with it
+ * directly would treat it as a thenable and never settle.
+ */
+async function purchasesFor(userId: string): Promise<{ Purchases: PurchasesModule['Purchases'] }> {
   if ((await billingSupport()) !== 'store') throw new BillingError(BILLING_ERROR_MESSAGE);
   const { Purchases } = await load();
   await serialized(async () => {
@@ -187,7 +205,7 @@ async function purchasesFor(userId: string): Promise<PurchasesModule['Purchases'
       packages.clear();
     }
   });
-  return Purchases;
+  return { Purchases };
 }
 
 /**
@@ -225,11 +243,18 @@ function billingError(err: unknown): BillingError {
   return err instanceof BillingError ? err : new BillingError(BILLING_ERROR_MESSAGE);
 }
 
+/** How long the plans may take to arrive from Google Play before the screen offers to try again. */
+export const PLANS_TIMEOUT_MS = 20_000;
+
 /** The plans on sale, with prices from Google Play. Throws BillingError (Hebrew). */
 export async function loadPlans(userId: string): Promise<Plan[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const Purchases = await purchasesFor(userId);
-    const offerings = await Purchases.getOfferings();
+    const { Purchases } = await purchasesFor(userId);
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new BillingError(BILLING_PLANS_MESSAGE)), PLANS_TIMEOUT_MS);
+    });
+    const offerings = await Promise.race([Purchases.getOfferings(), timeout]);
     const available = offerings.current?.availablePackages ?? [];
     packages.clear();
     for (const p of available) packages.set(p.identifier, p);
@@ -238,6 +263,8 @@ export async function loadPlans(userId: string): Promise<Plan[]> {
     return plans;
   } catch (err) {
     throw err instanceof BillingError ? err : billingError(err);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -246,7 +273,7 @@ export type PurchaseResult = 'purchased' | 'cancelled' | 'pending';
 
 /** Opens Google Play's purchase sheet for a plan from loadPlans. Throws BillingError (Hebrew). */
 export async function purchasePlan(userId: string, planId: string): Promise<PurchaseResult> {
-  const Purchases = await purchasesFor(userId).catch((err: unknown) => {
+  const { Purchases } = await purchasesFor(userId).catch((err: unknown) => {
     throw billingError(err);
   });
   const aPackage = packages.get(planId);
@@ -272,7 +299,7 @@ export async function purchasePlan(userId: string, planId: string): Promise<Purc
  */
 export async function restorePurchases(userId: string): Promise<boolean> {
   try {
-    const Purchases = await purchasesFor(userId);
+    const { Purchases } = await purchasesFor(userId);
     const { customerInfo } = await Purchases.restorePurchases();
     return customerInfo.entitlements.active[ENTITLEMENT] !== undefined;
   } catch (err) {

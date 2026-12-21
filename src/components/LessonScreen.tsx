@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ErrorCode, Exercise, ItemAnswer } from '../types';
 import { track } from '../lib/analytics';
 import { exerciseType } from '../lib/exercises';
+import { useBackButton } from '../lib/back';
 import { MAX_HEARTS } from '../lib/progress';
 import { sounds } from '../lib/sound';
 import { useEnterKey } from '../lib/useEnterKey';
@@ -11,6 +12,7 @@ import { MatchExercise } from './exercises/MatchExercise';
 import { SpeakExercise } from './exercises/SpeakExercise';
 import { TypeExercise } from './exercises/TypeExercise';
 import { BlankExercise } from './exercises/BlankExercise';
+import { Icon } from './Icon';
 import { TipCard } from './TipCard';
 
 /** XP and accuracy – what is reported to the server for a lesson. */
@@ -47,6 +49,12 @@ interface Props {
   tipTitle?: string;
   /** Review only: the SRS box of an item before this session (analytics `props.box`). */
   boxOf?: (itemKey: string) => number | undefined;
+  /** When the next heart refills (ms), shown when the hearts run out. */
+  nextHeartAt?: number;
+  /** Out of hearts: start a review instead (absent when there is nothing to review). */
+  onReview?: () => void;
+  /** Out of hearts: the gem shop, for bonus hearts. */
+  onShop?: () => void;
 }
 
 interface Feedback {
@@ -54,6 +62,13 @@ interface Feedback {
   solution: string;
   /** Shown with a correct answer, together with the solution (e.g. a spelling slip). */
   note?: string;
+}
+
+/** "The next heart in N minutes" for the out-of-hearts screen. */
+export function heartCountdown(ms: number): string {
+  const minutes = Math.ceil(ms / 60_000);
+  if (minutes <= 1) return 'לב חדש בעוד פחות מדקה';
+  return `לב חדש בעוד ${minutes} דקות`;
 }
 
 const PRAISE = ['מצוין!', 'כל הכבוד!', 'נהדר!', 'מעולה!', 'יפה מאוד!'];
@@ -96,6 +111,9 @@ export function LessonScreen({
   tip,
   tipTitle = 'טיפ לשיעור',
   boxOf,
+  nextHeartAt,
+  onReview,
+  onShop,
 }: Props) {
   const [queue, setQueue] = useState<Exercise[]>(exercises);
   /** How many of the original exercises are still in the session (speaking ones can be skipped). */
@@ -105,6 +123,8 @@ export function LessonScreen({
   const [mistakes, setMistakes] = useState(0);
   const [solved, setSolved] = useState(0);
   const [showTip, setShowTip] = useState(Boolean(tip));
+  /** "Leave the lesson?" is open (the close button or the back button after answering something). */
+  const [confirmQuit, setConfirmQuit] = useState(false);
   const [startedAt] = useState(() => Date.now());
   const answers = useRef<ItemAnswer[]>([]);
   const firstTry = useRef({ answered: 0, correct: 0 });
@@ -202,20 +222,61 @@ export function LessonScreen({
     onQuit();
   }
 
-  useEnterKey(next, feedback !== null);
+  /** The close button: leaving right away loses nothing, later the learner is asked first. */
+  function requestQuit() {
+    if (firstTry.current.answered > 0) setConfirmQuit(true);
+    else quit();
+  }
 
-  if (hearts === 0 && !feedback) {
+  const outOfHearts = hearts === 0 && !feedback;
+
+  useBackButton(() => {
+    if (confirmQuit) setConfirmQuit(false);
+    else if (outOfHearts) onQuit();
+    else requestQuit();
+  });
+
+  useEnterKey(next, feedback !== null && !confirmQuit);
+
+  // The countdown to the next heart, refreshed while the learner waits.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!outOfHearts) return;
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, [outOfHearts]);
+
+  if (outOfHearts) {
     return (
       <div className="lesson out-of-hearts">
-        <div className="big-emoji pop">💔</div>
+        <div className="big-emoji pop" aria-hidden="true">
+          <Icon name="heart-crack" filled />
+        </div>
         <h2>נגמרו הלבבות</h2>
+        {nextHeartAt !== undefined && (
+          <p className="next-heart" role="timer">
+            <Icon name="heart" filled /> {heartCountdown(nextHeartAt - now)}
+          </p>
+        )}
         <p>
-          לב חדש מתמלא כל 30 דקות. בינתיים אפשר לעשות חזרה על מה שלמדתם – בחזרה אין הורדת לבבות. ובחנות 💎 אפשר לקנות
-          לבבות בונוס.
+          לב חדש מתמלא כל 30 דקות. בינתיים אפשר לעשות חזרה על מה שלמדתם – בחזרה אין הורדת לבבות. ובחנות היהלומים אפשר
+          לקנות לבבות בונוס.
         </p>
-        <button type="button" className="btn primary" onClick={onQuit} autoFocus>
-          חזרה למסלול
-        </button>
+        <div className="out-of-hearts-actions">
+          {onReview && (
+            <button type="button" className="btn primary" onClick={onReview} autoFocus>
+              <Icon name="brain" /> לחזרה בלי לבבות
+            </button>
+          )}
+          {onShop && (
+            <button type="button" className="btn secondary" onClick={onShop}>
+              <Icon name="gem" /> לבבות בחנות
+            </button>
+          )}
+          <button type="button" className="btn ghost" onClick={onQuit} autoFocus={!onReview}>
+            חזרה למסלול
+          </button>
+        </div>
       </div>
     );
   }
@@ -232,10 +293,10 @@ export function LessonScreen({
         <button
           type="button"
           className="icon-btn"
-          onClick={quit}
+          onClick={requestQuit}
           aria-label={review ? 'יציאה מהחזרה' : 'יציאה מהשיעור'}
         >
-          ✕
+          <Icon name="x" />
         </button>
         <div
           className="progress-track"
@@ -248,13 +309,15 @@ export function LessonScreen({
           <div className="progress-fill" style={{ width: `${percent}%` }} />
         </div>
         {hearts === null ? (
-          <span className="hearts practice-badge">🧠 חזרה</span>
+          <span className="hearts practice-badge">
+            <Icon name="brain" /> חזרה
+          </span>
         ) : (
           <span
             className={`hearts${feedback && !feedback.correct ? ' hit' : ''}`}
             aria-label={hearts > MAX_HEARTS ? `${hearts} לבבות` : `${hearts} לבבות מתוך ${MAX_HEARTS}`}
           >
-            ❤️ {hearts}
+            <Icon name="heart" filled /> {hearts}
           </span>
         )}
       </header>
@@ -286,7 +349,7 @@ export function LessonScreen({
           <div className="feedback-text">
             <strong>
               <span className="feedback-icon" aria-hidden="true">
-                {feedback.correct ? '✓' : '✕'}
+                <Icon name={feedback.correct ? 'check' : 'x'} />
               </span>
               {feedback.correct ? praise : 'לא בדיוק…'}
             </strong>
@@ -305,6 +368,35 @@ export function LessonScreen({
             המשך
           </button>
         </footer>
+      )}
+
+      {confirmQuit && (
+        <div className="sheet-backdrop" onClick={() => setConfirmQuit(false)}>
+          <div
+            className="sheet quit-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="quit-title"
+            aria-describedby="quit-text"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="big-emoji" aria-hidden="true">
+              <Icon name="frown" />
+            </div>
+            <h2 id="quit-title">{review ? 'לצאת מהחזרה?' : 'לצאת מהשיעור?'}</h2>
+            <p id="quit-text">
+              {review
+                ? 'ההתקדמות בחזרה הזאת לא תישמר.'
+                : 'ההתקדמות בשיעור הזה לא תישמר, ובפעם הבאה תתחילו אותו מההתחלה.'}
+            </p>
+            <button type="button" className="btn primary" onClick={() => setConfirmQuit(false)} autoFocus>
+              {review ? 'ממשיכים בחזרה' : 'ממשיכים ללמוד'}
+            </button>
+            <button type="button" className="btn ghost" onClick={quit}>
+              יציאה
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

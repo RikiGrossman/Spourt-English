@@ -20,8 +20,8 @@ async function answerAny(page: Page, correct: boolean) {
 
 async function startPlacement(page: Page) {
   await openFresh(page);
-  await page.getByRole('button', { name: '🎯 מבחן מיקום' }).click();
-  await expect(page.locator('.practice-badge')).toHaveText('🎯 מבחן מיקום');
+  await page.getByRole('button', { name: 'מבחן מיקום' }).click();
+  await expect(page.locator('.practice-badge')).toHaveText('מבחן מיקום');
 }
 
 test('two known units skip ahead to unit 3', async ({ page }) => {
@@ -31,14 +31,14 @@ test('two known units skip ahead to unit 3', async ({ page }) => {
     await answerAny(page, correct);
     await next(page);
   }
-  await expect(page.locator('.lesson-complete')).toContainText('דילגת על 2 יחידות');
+  await expect(page.locator('.lesson-complete')).toContainText('דילגתם על 2 יחידות');
   await page.getByRole('button', { name: 'למסלול' }).click();
   const progress = await localProgress(page);
   for (const l of [...course[0].lessons, ...course[1].lessons]) expect(progress.completed[l.id]).toBe(1);
   expect(progress.completed[course[2].lessons[0].id]).toBeUndefined();
   expect(progress.xp).toBe(0);
   // Past unit 1 now, so the offer is gone.
-  await expect(page.getByRole('button', { name: '🎯 מבחן מיקום' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'מבחן מיקום' })).toHaveCount(0);
 });
 
 test('failing unit 1 starts from the beginning, without losing hearts', async ({ page }) => {

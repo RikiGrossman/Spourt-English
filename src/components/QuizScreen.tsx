@@ -1,20 +1,25 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Exercise } from '../types';
 import { sounds } from '../lib/sound';
 import { useEnterKey } from '../lib/useEnterKey';
+import { Icon } from './Icon';
 import { BuildExercise } from './exercises/BuildExercise';
 import { ChoiceExercise } from './exercises/ChoiceExercise';
 import { TypeExercise } from './exercises/TypeExercise';
 import { BlankExercise } from './exercises/BlankExercise';
 
 interface Props {
-  /** Shown in the header instead of hearts, e.g. "🎯 מבחן מיקום". */
-  badge: string;
+  /** Shown in the header instead of hearts, e.g. a target icon and "מבחן מיקום". */
+  badge: ReactNode;
   exercises: Exercise[];
   /** Called after each answer; true ends the quiz early (e.g. a placement unit was failed). */
   stop?: (answers: boolean[]) => boolean;
   onFinish: (answers: boolean[]) => void;
   onQuit: () => void;
+  /** Answers already given in an earlier visit: the quiz resumes at the next question. */
+  initialAnswers?: boolean[];
+  /** Called with all the answers so far each time one is given (e.g. to save the test). */
+  onAnswer?: (answers: boolean[]) => void;
 }
 
 interface Feedback {
@@ -28,16 +33,18 @@ interface Feedback {
  * repeats – and the answers, right or wrong, go to `onFinish`. Supports the exercise kinds
  * tests use: choice, build, type and blank.
  */
-export function QuizScreen({ badge, exercises, stop, onFinish, onQuit }: Props) {
-  const [position, setPosition] = useState(0);
-  const [answers, setAnswers] = useState<boolean[]>([]);
+export function QuizScreen({ badge, exercises, stop, onFinish, onQuit, initialAnswers = [], onAnswer }: Props) {
+  const [position, setPosition] = useState(initialAnswers.length);
+  const [answers, setAnswers] = useState<boolean[]>(initialAnswers);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const exercise = exercises[position];
 
   function check(correct: boolean, solution: string, _missed?: number[], note?: string) {
     if (correct) sounds.correct();
     else sounds.wrong();
-    setAnswers((a) => [...a, correct]);
+    const next = [...answers, correct];
+    setAnswers(next);
+    onAnswer?.(next);
     setFeedback({ correct, solution, ...(note ? { note } : {}) });
   }
 
@@ -60,7 +67,7 @@ export function QuizScreen({ badge, exercises, stop, onFinish, onQuit }: Props) 
     <div className="lesson">
       <header className="lesson-header">
         <button type="button" className="icon-btn" onClick={onQuit} aria-label="יציאה מהמבחן">
-          ✕
+          <Icon name="x" />
         </button>
         <div
           className="progress-track"
@@ -91,7 +98,7 @@ export function QuizScreen({ badge, exercises, stop, onFinish, onQuit }: Props) 
           <div className="feedback-text">
             <strong>
               <span className="feedback-icon" aria-hidden="true">
-                {feedback.correct ? '✓' : '✕'}
+                <Icon name={feedback.correct ? 'check' : 'x'} />
               </span>
               {feedback.correct ? 'נכון!' : 'לא בדיוק…'}
             </strong>
