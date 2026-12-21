@@ -40,6 +40,31 @@ else
   echo "::warning::Supabase refused the email templates: $answer"
 fi
 
+# ---------- 2b. Site address ----------
+# Where links in the auth emails open (the Spourt-English site), and the addresses Supabase may send a
+# learner back to: the site, and the app links Google sign-in returns to (src/lib/google-auth.ts).
+# Entries already in the list stay, so links in earlier emails still work.
+SITE_URL="${SITE_URL:-https://rikigrossman.github.io/Spourt-English/}"
+echo "▶ auth site address"
+if current=$(curl -sS --fail-with-body "$API/config/auth" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"); then
+  allow=$(jq -r '.uri_allow_list // ""' <<<"$current")
+  for entry in "${SITE_URL}**" "com.spourt.english://auth-callback" "com.baktana.english://auth-callback"; do
+    case ",$allow," in
+      *",${entry},"*) ;;
+      *) allow="${allow:+$allow,}${entry}" ;;
+    esac
+  done
+  if answer=$(jq -n --arg site "$SITE_URL" --arg allow "$allow" '{site_url: $site, uri_allow_list: $allow}' \
+    | curl -sS --fail-with-body -X PATCH "$API/config/auth" \
+      -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data-binary @-); then
+    echo "✓ site address $SITE_URL"
+  else
+    echo "::warning::Supabase refused the site address: $answer"
+  fi
+else
+  echo "::warning::Could not read the auth settings: $current"
+fi
+
 # ---------- 3. Secrets ----------
 secrets=()
 [ -n "${ANTHROPIC_API_KEY:-}" ] && secrets+=("ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY")
