@@ -8,7 +8,9 @@ import { finishLesson, lesson, localProgress, openFresh, openLesson, recordSpeec
 const L1 = lesson('u1l1');
 
 async function tab(page: Page, name: 'לימוד' | 'פרופיל') {
-  await page.locator('.bottom-nav').getByRole('button', { name }).click();
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  if (name === 'פרופיל') await page.getByRole('button', { name: 'לפרופיל' }).click();
+  else await page.locator('.bottom-nav').getByRole('button', { name }).click();
 }
 
 async function serverProgress(page: Page) {

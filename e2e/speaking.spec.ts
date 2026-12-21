@@ -3,7 +3,7 @@
  * recognition checks it. The microphone is faked (fakeRecognition in helpers.ts).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answer, fakeRecognition, finishLesson, lesson, next, openLesson, recordSpeech } from './helpers';
+import { answer, fakeRecognition, finishLesson, lesson, next, openLesson, recordSpeech, toPath } from './helpers';
 
 const L1 = lesson('u1l1');
 
@@ -14,6 +14,7 @@ async function openWithMicrophone(page: Page) {
   await page.getByRole('button', { name: 'בואו נתחיל' }).click();
   await page.getByRole('button', { name: 'המשך' }).click();
   await page.getByRole('button', { name: /מתחילים מאפס/ }).click();
+  await toPath(page);
   await expect(page.locator('.path')).toBeVisible();
   await openLesson(page, 'u1l1');
 }
@@ -71,7 +72,8 @@ test('speaking exercises can be turned off in the profile', async ({ page }) => 
   await page.getByRole('button', { name: 'בואו נתחיל' }).click();
   await page.getByRole('button', { name: 'המשך' }).click();
   await page.getByRole('button', { name: /מתחילים מאפס/ }).click();
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await toPath(page);
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   const toggle = page.getByRole('switch', { name: 'תרגילי דיבור (מיקרופון)' });
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();

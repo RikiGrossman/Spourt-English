@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { CallStatusResponse, CallTurnRequest, CallTurnResponse } from '../shared/call';
-import { AUTH_KEY, openFresh, recordSpeech, seedProgress } from './helpers';
+import { AUTH_KEY, openFresh, recordSpeech, seedProgress, toPath } from './helpers';
 
 /**
  * AI phone call: the status and turn endpoints are mocked, and the learner types (recordSpeech()
@@ -46,6 +46,7 @@ async function openSignedIn(page: Page, status: CallStatusResponse) {
   await seedProgress(page, {});
   await recordSpeech(page);
   await page.goto('/');
+  await toPath(page);
   await expect(page.locator('.path')).toBeVisible();
   return { token: auth.token as string, statusAuth };
 }
@@ -245,7 +246,7 @@ test('the premium screen opens from the call tab; on the website it points to th
 test('a subscriber sees when premium renews on the profile and the premium screen', async ({ page }) => {
   await openSignedIn(page, { ...premium(), premiumUntil: '2026-11-21T12:00:00.000Z', willRenew: true });
   await expect(page.locator('.top-bar .premium-badge')).toBeVisible();
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   const card = page.locator('.premium-card');
   await expect(card).toContainText('מתחדש ב־21 בנובמבר 2026');
   await card.getByRole('button', { name: 'פרטי המנוי' }).click();
@@ -267,7 +268,7 @@ test('a tester gets one short trial call a day', async ({ page }) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/tester.png`, fullPage: true });
 
   status.callsToday = 1;
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   await openCallTab(page);
   await expect(page.getByText('השיחה של היום כבר נוצלה. נתראה מחר!')).toBeVisible();
   for (const button of await page.locator('.persona-call').all()) await expect(button).toBeDisabled();

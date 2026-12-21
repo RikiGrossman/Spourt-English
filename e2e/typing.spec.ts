@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Lesson } from '../src/types';
 import { allLessons } from '../src/data/course';
-import { answer, finishLesson, lesson, next, openLesson, recordSpeech, seedProgress } from './helpers';
+import { answer, finishLesson, lesson, next, openLesson, recordSpeech, seedProgress, toPath } from './helpers';
 
 const L = lesson('u2l1');
 const shortestEn = (l: Lesson) => l.sentences.reduce((a, b) => (b.en.length < a.en.length ? b : a)).en;
@@ -21,6 +21,7 @@ async function openTypingLesson(page: Page, l: Lesson = L) {
   await recordSpeech(page);
   await seedProgress(page, { completed: before, xp: 50 });
   await page.goto('/');
+  await toPath(page);
   await expect(page.locator('.path')).toBeVisible();
   await openLesson(page, l.id);
 }

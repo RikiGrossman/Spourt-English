@@ -4,7 +4,17 @@
  * placement test from the onboarding, and the league's invitation for guests.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { answer, lesson, lessonButton, next, openFresh, openLesson, recordSpeech, seedProgress } from './helpers';
+import {
+  answer,
+  lesson,
+  lessonButton,
+  next,
+  openFresh,
+  openLesson,
+  recordSpeech,
+  seedProgress,
+  toPath,
+} from './helpers';
 
 const L1 = lesson('u1l1');
 
@@ -78,7 +88,7 @@ test('leaving a lesson half-way asks first; the back button does the same', asyn
 
 test('the back button goes back to the path, and leaves the app from there', async ({ page }) => {
   await openFresh(page);
-  await page.locator('.bottom-nav').getByRole('button', { name: 'פרופיל' }).click();
+  await page.getByRole('button', { name: 'לפרופיל' }).click();
   await expect(page.locator('.path')).toHaveCount(0);
   expect(await back(page)).toBe(true);
   await expect(page.locator('.path')).toBeVisible();
@@ -106,6 +116,7 @@ test('a locked lesson says what opens it', async ({ page }) => {
 test('"I know some English" in the onboarding starts the placement test', async ({ page }) => {
   await recordSpeech(page);
   await page.goto('/');
+  await toPath(page);
   await page.getByRole('button', { name: 'בואו נתחיל' }).click();
   await page.getByRole('button', { name: 'המשך' }).click();
   await expect(page.getByRole('heading', { name: 'כמה אנגלית אתם כבר יודעים?' })).toBeVisible();
@@ -124,6 +135,7 @@ test('a guest sees their own XP in the league invitation', async ({ page }) => {
   await recordSpeech(page);
   await seedProgress(page, { xp: 40, completed: { u1l1: 1 } });
   await page.goto('/');
+  await toPath(page);
   await page.locator('.bottom-nav').getByRole('button', { name: 'ליגה' }).click();
   await expect(page.locator('.guest-xp')).toContainText('40 XP');
   await expect(page.getByRole('button', { name: 'יצירת פרופיל' })).toBeVisible();
@@ -133,6 +145,7 @@ test('out of hearts, a review starts right from the screen', async ({ page }) =>
   await recordSpeech(page);
   await seedProgress(page, { hearts: 1, heartsUpdatedAt: Date.now(), completed: { u1l1: 1 }, xp: 10 });
   await page.goto('/');
+  await toPath(page);
   await openLesson(page, 'u1l2');
   await answer(page, lesson('u1l2'), false);
   await next(page);

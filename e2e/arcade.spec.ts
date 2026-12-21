@@ -3,7 +3,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { course } from '../src/data/course';
-import { recordSpeech, seedProgress } from './helpers';
+import { recordSpeech, seedProgress, toPath } from './helpers';
 
 const SHOTS = process.env.GEM_SHOTS;
 const GEMS_KEY = 'baktana-english:gems:v1';
@@ -29,6 +29,7 @@ async function openArcade(page: Page, completed: Record<string, number>, gems: n
     [GEMS_KEY, JSON.stringify({ gems })] as const,
   );
   await page.goto('/');
+  await toPath(page);
   await page.locator('.bottom-nav').getByRole('button', { name: 'משחקים' }).click();
   await expect(page.locator('.arcade')).toBeVisible();
 }
@@ -38,6 +39,7 @@ test('the arcade has its own tab, also on a narrow phone', async ({ page }) => {
   await recordSpeech(page);
   await seedProgress(page, { completed: { [course[0].lessons[0].id]: 1 } });
   await page.goto('/');
+  await toPath(page);
   await page.locator('.bottom-nav').getByRole('button', { name: 'משחקים' }).click();
   await expect(page.locator('.arcade')).toBeVisible();
   await shot(page, '9-nav');

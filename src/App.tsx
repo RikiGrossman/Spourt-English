@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_DURATION_MS } from '../shared/analytics';
 import type { AuthResponse } from '../shared/api';
 import type { CallStatusResponse, Persona } from '../shared/call';
@@ -22,8 +22,14 @@ import { TopBar } from './components/TopBar';
 import { UnitIntro } from './components/UnitIntro';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useAccount } from './lib/account';
-import { useExtrasSync } from './lib/extras';
-import { api } from './lib/api';
+import { api, errorMessage } from './lib/api';
+import {
+  GOOGLE_ENABLED,
+  completeGoogleSignIn,
+  isGoogleReturn,
+  listenForGoogleReturn,
+  resumeGoogleSignIn,
+} from './lib/google-auth';
 import { identify, setAnalyticsEnabled, track } from './lib/analytics';
 import { premiumOffered, subscriptionText, syncBillingUser } from './lib/billing';
 import { CALLS_ENABLED, CALLS_LOCKED, getCallStatus } from './lib/call-api';
@@ -54,6 +60,8 @@ import { DailyRewards } from './components/DailyRewards';
 import { DailyGoalCard } from './components/LearningPath';
 import { PetBubble, PetCard } from './components/pet/PetCard';
 import { PetScreen } from './components/pet/PetScreen';
+import { useExtrasSync } from './lib/extras';
+import { helpProject, rushProject, settleHome, startProject, toggleOutfit } from './lib/pet-home';
 import {
   adoptPet,
   applyDesign,
@@ -71,7 +79,6 @@ import {
   type Milestones,
   type PetState,
 } from './lib/pet';
-import { helpProject, rushProject, settleHome, startProject, toggleOutfit } from './lib/pet-home';
 import { Shop } from './components/Shop';
 import { Arcade } from './components/Arcade';
 import { GameResult } from './components/games/GameResult';
@@ -139,7 +146,7 @@ type Screen =
   | { name: 'placement-done'; units: number }
   | { name: 'unit-test'; unit: Unit; exercises: Exercise[] }
   | { name: 'unit-test-done'; unit: Unit; right: number; passed: boolean; rewards: Reward[] }
-  | { name: 'auth'; back: Tab | 'onboarding'; mode?: AuthMode; from: AuthFrom }
+  | { name: 'auth'; back: Tab | 'onboarding'; mode?: AuthMode; from: AuthFrom; notice?: string }
   /** Opened from the password-reset email. */
   | { name: 'reset-password' }
   /** `lessonId` is null for a review session. */
@@ -222,6 +229,7 @@ export default function App() {
 function Screens() {
   const { progress, update, reset } = useProgress();
   const { settings, change: changeSettings } = useSettings();
+  const [reminderOffered, setReminderOffered] = useState(loadReminderOffered);
   const account = useAccount(progress, update);
   const srs = useSrs(progress, account.user !== null);
   const { gems, update: updateGems, reset: resetGems } = useGems();
@@ -249,7 +257,6 @@ function Screens() {
   const [callStatus, setCallStatus] = useState<CallStatusResponse | null>(null);
   /** Whether this build offers the premium screen (src/lib/billing.ts premiumOffered). */
   const [premiumOnSale, setPremiumOnSale] = useState(false);
-  const [reminderOffered, setReminderOffered] = useState(loadReminderOffered);
   const streak = visibleStreak(progress);
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
@@ -447,6 +454,24 @@ function Screens() {
     else setScreen({ name: from === 'prompt' ? 'path' : back === 'call' ? 'call' : 'profile' });
   }
 
+  // Google sign-in comes back asynchronously: to the page URL on the web, to an app link in the Android app.
+  const signedInRef = useRef(signedIn);
+  useEffect(() => {
+    signedInRef.current = signedIn;
+  });
+  useEffect(() => {
+    if (!GOOGLE_ENABLED) return;
+    const finish = (result: Promise<AuthResponse>) =>
+      result.then(
+        (res) => {
+          const justCreated = Date.now() - Date.parse(res.user.createdAt) < 2 * 60_000;
+          signedInRef.current(res, justCreated ? 'register' : 'login', 'profile', 'path');
+        },
+        (err) => setScreen({ name: 'auth', back: 'path', from: 'profile', notice: errorMessage(err) }),
+      );
+    if (isGoogleReturn(window.location.hash)) void finish(resumeGoogleSignIn());
+    return listenForGoogleReturn((callback) => void finish(completeGoogleSignIn(callback)));
+  }, []);
   /**
    * Signing out leaves a fresh guest on the device: the account's progress and reviews stay on the
    * server (sent one last time first), and its device-only gems and pet are put aside for its next
@@ -516,6 +541,7 @@ function Screens() {
     return (
       <AuthScreen
         initialMode={screen.mode}
+        notice={screen.notice}
         onSignedIn={(res, mode) => signedIn(res, mode, from, back)}
         onCancel={() => setScreen({ name: screen.back === 'onboarding' ? 'path' : screen.back })}
       />
@@ -529,7 +555,7 @@ function Screens() {
         onCancel={() => {
           // The link signed supabase-js in; without a new password the learner stays a guest.
           void api.signOut();
-          setScreen({ name: 'path' });
+          setScreen({ name: 'today' });
         }}
         onNewLink={() => setScreen({ name: 'auth', back: 'path', mode: 'forgot', from: 'profile' })}
       />
@@ -944,6 +970,12 @@ function Screens() {
           <button type="button" className="btn primary today-continue" onClick={() => setScreen({ name: 'path' })}>
             <Icon name="book-open" /> המשיכו ללמוד
           </button>
+        )}
+        {screen.name === 'today' && frozeDays > 0 && (
+          <p className="freeze-banner pop" role="status">
+            <Icon name="snowflake" /> הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}).
+            עכשיו תורכם!
+          </p>
         )}
         {screen.name === 'today' && <DailyGoalCard progress={progress} due={srs.due} onReview={startReview} />}
         {screen.name === 'today' && (

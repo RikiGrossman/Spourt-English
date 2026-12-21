@@ -16,6 +16,7 @@ import {
   type PetDesign,
 } from '../../shared/pet-design';
 import { dateKey } from './progress';
+import { readWithLegacy } from './legacy-keys';
 import { initialHome, parseHome, type HomeState } from './pet-home';
 
 export const PET_KEY = 'baktana-english:pet:v1';
@@ -545,7 +546,7 @@ export function shareText(pet: PetState, xp: number, streak: number): string {
 
 function load(): PetState | null {
   try {
-    return parsePet(localStorage.getItem(PET_KEY));
+    return parsePet(readWithLegacy(PET_KEY));
   } catch {
     return null;
   }

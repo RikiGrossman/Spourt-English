@@ -1,6 +1,6 @@
 /** Fill in the blank (US-K3): pick the missing word; the gap fills and the answer is checked. */
 import { expect, test } from '@playwright/test';
-import { answer, lesson, next, openLesson, recordSpeech, seedProgress } from './helpers';
+import { answer, lesson, next, openLesson, recordSpeech, seedProgress, toPath } from './helpers';
 
 const L = lesson('u1l2');
 
@@ -8,6 +8,7 @@ test('a lesson has a fill-in-the-blank exercise that fills the gap and is checke
   await recordSpeech(page);
   await seedProgress(page, { completed: { u1l1: 1 } });
   await page.goto('/');
+  await toPath(page);
   await openLesson(page, L.id);
   for (let i = 0; i < 20 && !(await page.locator('.blank-sentence').isVisible()); i++) {
     await answer(page, L);
@@ -27,6 +28,7 @@ test('a wrong word shows the whole sentence and costs a heart', async ({ page })
   await recordSpeech(page);
   await seedProgress(page, { completed: { u1l1: 1 } });
   await page.goto('/');
+  await toPath(page);
   await openLesson(page, L.id);
   for (let i = 0; i < 20 && !(await page.locator('.blank-sentence').isVisible()); i++) {
     await answer(page, L);

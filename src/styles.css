@@ -1457,6 +1457,21 @@ button:disabled {
   white-space: nowrap;
 }
 
+.auth-or {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin: -4px 0;
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: inherit;
+}
+
 .lead {
   margin: 0;
   color: var(--muted);

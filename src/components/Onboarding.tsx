@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PRIVACY_URL, TERMS_URL } from '../lib/config';
 import { GOAL_OPTIONS } from '../lib/goals';
 import { DAILY_GOAL_XP } from '../lib/progress';
 import { Icon } from './Icon';
@@ -37,6 +38,17 @@ export function Onboarding({ onDone, onSignIn }: Props) {
           </li>
         </ul>
         <p className="privacy-note">אנחנו אוספים נתוני שימוש אנונימיים כדי לשפר את הקורס. אפשר לכבות בפרופיל.</p>
+        <p className="legal-note">
+          בהמשך השימוש את/ה מסכים/ה ל
+          <a href={TERMS_URL} target="_blank" rel="noopener">
+            תנאי השימוש
+          </a>{' '}
+          ול
+          <a href={PRIVACY_URL} target="_blank" rel="noopener">
+            מדיניות הפרטיות
+          </a>
+          .
+        </p>
         <div className="onboarding-actions">
           <button type="button" className="btn primary" onClick={() => setStep('goal')} autoFocus>
             בואו נתחיל
