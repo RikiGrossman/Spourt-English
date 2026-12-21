@@ -18,7 +18,8 @@ import {
 import { isCallBlocked, sendTurn } from '../../lib/call-api';
 import type { ApiRequestError } from '../../lib/api-error';
 import { canListen, listen, type ListenError, type Listening } from '../../lib/listen';
-import { speakAsync, stopSpeaking } from '../../lib/speech';
+import { speakAsync, stopSpeaking, warmUpVoices } from '../../lib/speech';
+import { PERSONA_VOICES } from '../../lib/voices';
 import type { CallResult } from './CallSummary';
 import { CorrectionView } from './CallSummary';
 import { PersonaPortrait } from './PersonaPortrait';
@@ -128,13 +129,15 @@ export function CallScreen({ persona, onEnd, onBack, onCallsToday, onBlocked }: 
       return;
     }
     setPhase('speaking');
-    await speakAsync(text);
+    await speakAsync(text, false, PERSONA_VOICES[callRef.current.persona.id]);
     if (alive.current && speechToken.current === token) setPhase((p) => (p === 'speaking' ? 'ready' : p));
   }, []);
 
   // Ring, then pick up with the greeting. Everything stops when the screen goes away.
   useEffect(() => {
     alive.current = true;
+    // The voice list loads while the call rings, so the greeting already has the character's voice.
+    warmUpVoices();
     const ring = setTimeout(() => {
       const at = Date.now();
       connectedRef.current = at;
