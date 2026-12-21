@@ -21,6 +21,8 @@ export interface User {
   email: string;
   displayName: string;
   createdAt: string;
+  /** false for an account that signed up with Google and never set a password (Supabase builds only). */
+  hasPassword?: boolean;
 }
 
 export interface ApiError {

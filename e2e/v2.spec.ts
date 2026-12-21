@@ -21,6 +21,7 @@ import {
   seedProgress,
   seedSrs,
   token,
+  toPath,
 } from './helpers';
 
 const L1 = lesson('u1l1');
@@ -33,8 +34,10 @@ const pageErrors = (page: Page) => {
   return errors;
 };
 
-async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל') {
-  await page.locator('.bottom-nav').getByRole('button', { name }).click();
+async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל' | 'היום שלי') {
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  if (name === 'פרופיל') await page.getByRole('button', { name: 'לפרופיל' }).click();
+  else await page.locator('.bottom-nav').getByRole('button', { name }).click();
 }
 
 const queuedEvents = (page: Page): Promise<AnalyticsEvent[] | null> =>
@@ -77,10 +80,11 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     const due = L1.words.slice(0, 3).map(wordKey);
     await seedSrs(page, due);
     await page.goto('/');
+    await expect(page.locator('.practice-btn')).toHaveText('חזרה (3)');
+    await toPath(page);
 
     const card = page.locator('.review-card');
     await expect(card).toContainText('יש לכם 3 מילים ומשפטים לחזרה');
-    await expect(page.locator('.practice-btn')).toHaveText('חזרה (3)');
     await card.getByRole('button', { name: 'לחזרה' }).click();
     await expect(page.locator('.lesson-header .practice-badge')).toBeVisible();
     await finishLesson(page, L1);
@@ -91,6 +95,7 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     // Right answers on due box-1 items move them to box 2, due in 3 days – kept after a reload.
     const inThreeDays = await browserDate(page, 3);
     await page.reload();
+    await toPath(page);
     await expect(page.locator('.path')).toBeVisible();
     await expect(page.locator('.review-card')).toHaveCount(0);
     const srs = await localSrs(page);
@@ -144,6 +149,7 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     await recordSpeech(page);
     await seedProgress(page, { completed: Object.fromEntries(done.map((id) => [id, 1])), xp: 75 });
     await page.goto('/');
+    await toPath(page);
     await expect(page.locator('.path')).toBeVisible();
     await expect.poll(async () => Object.keys((await localSrs(page))?.items ?? {}).length).toBe(41);
     const first = (await localSrs(page))!;
@@ -159,6 +165,8 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     expect(first.dirty).toEqual([]);
 
     await page.reload();
+
+    await toPath(page);
     await expect(page.locator('.path')).toBeVisible();
     expect(await localSrs(page)).toEqual(first);
   });
@@ -225,6 +233,7 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
 
     await recordSpeech(page);
     await page.goto('/');
+    await toPath(page);
     await page.getByRole('button', { name: 'כבר יש לי חשבון' }).click();
     await page.getByLabel('אימייל').fill(email);
     await page.getByLabel('סיסמה').fill('password123');
@@ -241,6 +250,7 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     await seedProgress(page, { completed: { u1l1: 1 }, xp: 15 });
     await seedSrs(page, L1.words.map(wordKey));
     await page.goto('/');
+    await toPath(page);
     await expect(page.locator('.review-card')).toBeVisible();
     await tab(page, 'פרופיל');
     page.once('dialog', (d) => d.accept());
@@ -251,8 +261,9 @@ test.describe('v2 review (US-R1, US-R5, US-R6)', () => {
     await tab(page, 'לימוד');
     await expect(page.locator('.path')).toBeVisible();
     // US-R1 AC4 after a reset: it used to offer "חזרה (5)" for words of a lesson that is no longer done.
-    await expect(page.locator('.practice-btn')).toBeDisabled();
     await expect(page.locator('.review-card')).toHaveCount(0);
+    await tab(page, 'היום שלי');
+    await expect(page.locator('.practice-btn')).toBeDisabled();
     expect((await localSrs(page))?.items).toEqual({});
   });
 });
@@ -276,6 +287,7 @@ test.describe('v2 analytics and sign-up offer (US-T1, US-S1)', () => {
     await openLesson(page, 'u1l1');
     await page.getByRole('button', { name: 'יציאה מהשיעור' }).click();
     await page.reload();
+    await toPath(page);
     await expect(page.locator('.path')).toBeVisible();
     expect(await queuedEvents(page)).toBeNull();
 
@@ -313,6 +325,7 @@ test.describe('v2 analytics and sign-up offer (US-T1, US-S1)', () => {
     await recordSpeech(page);
     await seedProgress(page, {});
     await page.goto('/');
+    await toPath(page);
     await openLesson(page, 'u1l1');
     await finishLesson(page, L1);
     await expect(page.locator('.lesson-complete h2')).toHaveText('השיעור הושלם!');

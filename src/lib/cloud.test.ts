@@ -120,6 +120,30 @@ describe('cloud backend', () => {
     expect(passwords).toEqual([]);
   });
 
+  it('sends the password-reset link back to the public site', async () => {
+    const { api, resets } = fakeSupabase();
+    await api.requestPasswordReset('dana@example.com');
+    expect(resets).toEqual([
+      { email: 'dana@example.com', options: { redirectTo: 'https://rikigrossman.github.io/baktana-english/' } },
+    ]);
+  });
+
+  it('sets a new password from the reset link and signs in', async () => {
+    const { api, passwords } = fakeSupabase({ signedIn: true });
+    const res = await api.setNewPassword('new-horse-battery');
+    expect(passwords).toEqual(['new-horse-battery']);
+    expect(res.user).toMatchObject({ id: 'u1', displayName: 'דנה' });
+    const same = await api.setNewPassword('correct-horse').catch((e) => e);
+    expect(same).toMatchObject({ code: 'same_password', message: 'זו הסיסמה הנוכחית. בחרו סיסמה חדשה.' });
+  });
+
+  it('asks for a new link when the reset link has no session', async () => {
+    const { api, passwords } = fakeSupabase();
+    const err = await api.setNewPassword('new-horse-battery').catch((e) => e);
+    expect(err).toMatchObject({ status: 401, code: 'reset_link_expired' });
+    expect(passwords).toEqual([]);
+  });
+
   it('rejects a wrong password with a Hebrew 401', async () => {
     const { api } = fakeSupabase();
     const err = await api.login({ email: 'dana@example.com', password: 'nope' }).catch((e) => e);

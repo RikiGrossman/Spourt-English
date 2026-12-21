@@ -15,7 +15,11 @@ async function fillRegister(page: Page, name: string) {
   await page.getByRole('button', { name: 'יצירת חשבון' }).click();
 }
 
-const nav = (page: Page, name: string) => page.locator('.bottom-nav').getByRole('button', { name }).click();
+const nav = (page: Page, name: string) =>
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  name === 'פרופיל'
+    ? page.getByRole('button', { name: 'לפרופיל' }).click()
+    : page.locator('.bottom-nav').getByRole('button', { name }).click();
 const leagueView = (page: Page, name: RegExp) => page.locator('.league-tabs').getByRole('tab', { name }).click();
 
 test('a learner creates a group, a friend joins with the invite link, and their XP counts for it', async ({

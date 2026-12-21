@@ -3,12 +3,14 @@
  * reason to come back, but the switch lives deep in the profile, so the app offers it once.
  */
 
+import { readWithLegacy } from './legacy-keys';
+
 const STORAGE_KEY = 'baktana-english:reminder-offer:v1';
 
 /** Whether the offer was already answered (accepted or declined) on this device. */
 export function loadReminderOffered(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    return readWithLegacy(STORAGE_KEY) === '1';
   } catch {
     return false;
   }

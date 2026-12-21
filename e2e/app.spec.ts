@@ -19,6 +19,7 @@ import {
   recordSpeech,
   seedProgress,
   token,
+  toPath,
 } from './helpers';
 
 const L1 = lesson('u1l1');
@@ -45,8 +46,10 @@ async function register(page: Page, name: string, email = uniqueEmail()) {
   return email;
 }
 
-async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל') {
-  await page.locator('.bottom-nav').getByRole('button', { name }).click();
+async function tab(page: Page, name: 'לימוד' | 'ליגה' | 'פרופיל' | 'היום שלי') {
+  // The profile opens from the avatar in the top bar, not from the bottom tabs.
+  if (name === 'פרופיל') await page.getByRole('button', { name: 'לפרופיל' }).click();
+  else await page.locator('.bottom-nav').getByRole('button', { name }).click();
 }
 
 const pageErrors = (page: Page) => {
@@ -67,6 +70,7 @@ test('US-G1, US-L6, US-L7, US-G2, US-D2: a guest finishes the first lesson and t
   await page.getByRole('button', { name: 'בואו נתחיל' }).click();
   await page.getByRole('button', { name: 'המשך' }).click();
   await page.getByRole('button', { name: /מתחילים מאפס/ }).click();
+  await toPath(page);
 
   // US-G1 AC1/AC2/AC4
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -105,6 +109,7 @@ test('US-G1, US-L6, US-L7, US-G2, US-D2: a guest finishes the first lesson and t
 
   // US-G2 AC1 + US-D2 AC2: a reload keeps progress and skips onboarding.
   await page.reload();
+  await toPath(page);
   await expect(lessonButton(page, 'u1l1')).toHaveAttribute('aria-label', /\(הושלם\)/);
   await expect(page.locator('.xp-stat')).toHaveText('15');
   expect((await localProgress(page)).completed).toEqual({ u1l1: 1 });
@@ -144,6 +149,7 @@ test('US-H3: running out of hearts shows the out-of-hearts screen', async ({ pag
   await recordSpeech(page);
   await seedProgress(page, { hearts: 1, heartsUpdatedAt: Date.now() });
   await page.goto('/');
+  await toPath(page);
   await openLesson(page, 'u1l1');
 
   await answer(page, L1, false);
@@ -197,6 +203,7 @@ test('US-A1, US-A3, US-A4, US-A2, US-P2: register → progress synced → reload
   expect(me.progress.xp).toBe(30);
 
   // US-P2 / US-R4 AC2 + regression: review XP (+10) is uploaded right away (it used to send the stale state).
+  await tab(page, 'היום שלי');
   await page.getByRole('button', { name: /תרגול/ }).click();
   const both: Lesson = { ...L1, words: [...L1.words, ...L2.words], sentences: [...L1.sentences, ...L2.sentences] };
   await finishLesson(page, both);
@@ -209,6 +216,7 @@ test('US-A1, US-A3, US-A4, US-A2, US-P2: register → progress synced → reload
 
   // US-A2 AC3: still signed in after a reload, with the same progress.
   await page.reload();
+  await toPath(page);
   await tab(page, 'פרופיל');
   await expect(page.locator('.account-info h2')).toHaveText('רותם');
   await tab(page, 'לימוד');
@@ -364,6 +372,7 @@ test.describe('server unavailable', () => {
     await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
     await recordSpeech(page);
     await page.goto('/');
+    await toPath(page);
 
     await openLesson(page, 'u1l1');
     await finishLesson(page, L1);
@@ -385,6 +394,7 @@ test('US-G2 AC2: corrupt saved data does not break the app', async ({ page }) =>
   const errors = pageErrors(page);
   await page.addInitScript((key) => localStorage.setItem(key, '{not json'), PROGRESS_KEY);
   await page.goto('/');
+  await toPath(page);
   await expect(page.getByRole('button', { name: 'בואו נתחיל' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -393,6 +403,7 @@ test('US-G2 AC3: resetting progress asks first', async ({ page }) => {
   await recordSpeech(page);
   await seedProgress(page, { xp: 25, completed: { u1l1: 1 }, streak: 1 });
   await page.goto('/');
+  await toPath(page);
   await tab(page, 'פרופיל');
 
   page.once('dialog', (d) => d.dismiss());
@@ -484,6 +495,7 @@ test.describe('v2 (docs/spec/v2.md §9)', () => {
 
   test('US-R1 AC4: the review button is disabled before the first lesson', async ({ page }) => {
     await openFresh(page);
+    await tab(page, 'היום שלי');
     await expect(page.locator('.practice-btn')).toBeDisabled();
     await expect(page.locator('.review-card')).toHaveCount(0);
   });
@@ -530,6 +542,7 @@ test.describe('v2 (docs/spec/v2.md §9)', () => {
     await recordSpeech(page);
     await seedProgress(page, { completed: Object.fromEntries(old.map((id) => [id, 1])), xp: 120 });
     await page.goto('/');
+    await toPath(page);
     await expect(page.locator('.path')).toBeVisible();
     for (const id of old) await expect(lessonButton(page, id)).toHaveAttribute('aria-label', /\(הושלם\)/);
     await expect(page.locator('.lesson-node.has-label')).toContainText(lesson('u4l3').title);

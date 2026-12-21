@@ -103,7 +103,7 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
             <div className="progress-fill gem" style={{ width: `${projectFraction(home, now) * 100}%` }} />
           </div>
           <p className="muted home-tip">
-            כל שיעור או חזרה מקצרים את הבנייה ב־{HELP_MINUTES} דקות. אפשר גם להאיץ בג׳מס.
+            כל שיעור או חזרה מקצרים את הבנייה ב־{HELP_MINUTES} דקות. אפשר גם להאיץ ביהלומים.
           </p>
           <button type="button" className="btn secondary" disabled={gems < rushCost(home, now)} onClick={onRush}>
             <Icon name="zap" /> האצה · <Icon name="gem" /> {rushCost(home, now)}
@@ -165,7 +165,7 @@ export function PetHouse({ pet, xp, gems, hatched, onStart, onRush, onWear }: Pr
                       className="btn primary home-btn"
                       disabled={block !== null}
                       title={block ? BLOCK_TEXT[block] : undefined}
-                      aria-label={`לבנות ${item.name}, ${item.gems} ג׳מס, ${formatDuration(item.minutes)}`}
+                      aria-label={`לבנות ${item.name}, ${item.gems} יהלומים, ${formatDuration(item.minutes)}`}
                       onClick={() => onStart(item.id)}
                     >
                       <Icon name="gem" /> {item.gems}

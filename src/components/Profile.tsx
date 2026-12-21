@@ -97,7 +97,11 @@ export function Profile(props: Props) {
             <button type="button" className="btn ghost small" onClick={props.onSignOut}>
               התנתקות
             </button>
-            <DeleteAccount onDelete={props.onDeleteAccount} subscriptions={props.onPremium !== undefined} />
+            <DeleteAccount
+              onDelete={props.onDeleteAccount}
+              subscriptions={props.onPremium !== undefined}
+              needsPassword={user.hasPassword !== false}
+            />
           </>
         ) : (
           props.onSignIn && (
@@ -287,12 +291,15 @@ export function Profile(props: Props) {
   );
 }
 
-/** "Delete account" – required by the app stores. Asks for the password before deleting. */
+/** "Delete account" – required by the app stores. Asks for the password before deleting (not for Google accounts). */
 function DeleteAccount({
   onDelete,
   subscriptions,
+  needsPassword,
 }: {
   onDelete: (password: string) => Promise<void>;
+  /** false for a Google account: there is no password to ask for. */
+  needsPassword: boolean;
   /** Premium is on sale, so warn that deleting the account doesn't cancel a store subscription. */
   subscriptions: boolean;
 }) {
@@ -303,7 +310,7 @@ function DeleteAccount({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!password) {
+    if (needsPassword && !password) {
       setError('יש להזין את הסיסמה.');
       return;
     }
@@ -337,17 +344,19 @@ function DeleteAccount({
           Play ← תשלומים ומינויים.
         </p>
       )}
-      <label className="field">
-        <span>הסיסמה שלכם, לאישור</span>
-        <input
-          type="password"
-          dir="ltr"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-      </label>
+      {needsPassword && (
+        <label className="field">
+          <span>הסיסמה שלכם, לאישור</span>
+          <input
+            type="password"
+            dir="ltr"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </label>
+      )}
       <div className="form-error" role="alert" aria-live="polite">
         {error}
       </div>
