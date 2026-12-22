@@ -14,25 +14,25 @@ describe('legacy keys', () => {
   beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('maps a key of this app to its old Baktana name', () => {
-    expect(legacyKey('spourt-english:pet:v1')).toBe('baktana-english:pet:v1');
+  it('maps a key of this app to its old Spourt name', () => {
+    expect(legacyKey('baktana-english:pet:v1')).toBe('spourt-english:pet:v1');
     expect(legacyKey('other:key')).toBe('other:key');
   });
 
   it('reads the old key only when the new one was never written', () => {
-    localStorage.setItem('baktana-english:gems:v1', '{"gems":50}');
-    expect(readWithLegacy('spourt-english:gems:v1')).toBe('{"gems":50}');
-    localStorage.setItem('spourt-english:gems:v1', '{"gems":7}');
-    expect(readWithLegacy('spourt-english:gems:v1')).toBe('{"gems":7}');
+    localStorage.setItem('spourt-english:gems:v1', '{"gems":50}');
+    expect(readWithLegacy('baktana-english:gems:v1')).toBe('{"gems":50}');
+    localStorage.setItem('baktana-english:gems:v1', '{"gems":7}');
+    expect(readWithLegacy('baktana-english:gems:v1')).toBe('{"gems":7}');
   });
 
   it('never deletes the old value', () => {
-    localStorage.setItem('baktana-english:pet:v1', 'old');
-    readWithLegacy('spourt-english:pet:v1');
-    expect(localStorage.getItem('baktana-english:pet:v1')).toBe('old');
+    localStorage.setItem('spourt-english:pet:v1', 'old');
+    readWithLegacy('baktana-english:pet:v1');
+    expect(localStorage.getItem('spourt-english:pet:v1')).toBe('old');
   });
 
   it('is null when neither exists', () => {
-    expect(readWithLegacy('spourt-english:pet:v1')).toBeNull();
+    expect(readWithLegacy('baktana-english:pet:v1')).toBeNull();
   });
 });

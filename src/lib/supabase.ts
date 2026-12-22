@@ -18,7 +18,7 @@ export function getOAuthSupabase(): SupabaseClient {
       persistSession: true,
       autoRefreshToken: false,
       detectSessionInUrl: false,
-      storageKey: 'spourt-english:supabase-oauth',
+      storageKey: 'baktana-english:supabase-oauth',
     },
   });
   return oauthClient;
@@ -27,7 +27,7 @@ export function getOAuthSupabase(): SupabaseClient {
 /** The shared Supabase client; its session is kept (and refreshed) in localStorage. */
 export function getSupabase(): SupabaseClient {
   client ??= createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'spourt-english:supabase' },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'baktana-english:supabase' },
   });
   return client;
 }

@@ -39,7 +39,7 @@ Baktana English היא אפליקציה ללימוד אנגלית שנבנתה �
 • השלמת חסר: is/am/are, a/an/the, in/on/at ועוד
 משוב מיידי על כל תשובה, עם הסבר קצר בעברית כשטועים.
 
-📞 שיחות וידאו עם דמויות AI
+📞 שיחות טלפון עם דמויות AI
 מתרגלים דיבור אמיתי באנגלית עם דמויות בינה מלאכותית: מורה סבלנית שמתקנת בעדינות, חברה לשיחה זורמת, בריסטה בבית קפה בלונדון ומראיין עבודה. מדברים בקול או מקלידים, ורואים תרגום לעברית כשצריך.
 
 🧠 חזרה חכמה
@@ -64,5 +64,5 @@ Baktana English היא אפליקציה ללימוד אנגלית שנבנתה �
 
 - **App category:** Education
 - **Tags:** Language learning, Education
-- **Contact email:** `support.baktanaenglish@gmail.com`
-- **Privacy policy:** `https://rikigrossman.github.io/Spourt-English/privacy.html`
+- **Contact email:** `r0583288673@gmail.com`
+- **Privacy policy:** `https://rikigrossman.github.io/baktana-english/privacy.html`

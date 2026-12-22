@@ -13,7 +13,10 @@ describe('parseGoogleCallback', () => {
   });
 
   it('reads the link of the sideload edition with its own scheme', () => {
-    expect(parseGoogleCallback(`${SIDELOAD_APP_REDIRECT}?code=xyz`, SIDELOAD_APP_REDIRECT)).toEqual({ code: 'xyz', error: null });
+    expect(parseGoogleCallback(`${SIDELOAD_APP_REDIRECT}?code=xyz`, SIDELOAD_APP_REDIRECT)).toEqual({
+      code: 'xyz',
+      error: null,
+    });
     expect(parseGoogleCallback(`${SIDELOAD_APP_REDIRECT}?code=xyz`)).toBeNull();
   });
 

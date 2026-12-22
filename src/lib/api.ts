@@ -34,7 +34,7 @@ import { USE_SUPABASE } from './config';
 
 /** Typed client for the HTTP contract in shared/api.ts. All URLs are relative (`/api/...`). */
 
-const AUTH_KEY = 'spourt-english:auth:v1';
+const AUTH_KEY = 'baktana-english:auth:v1';
 const TIMEOUT_MS = 10_000;
 
 export { ApiRequestError, OFFLINE_MESSAGE };
@@ -155,18 +155,18 @@ const restApi = {
   cancelDuel: (id: string) => request<void>('DELETE', `/duels/${encodeURIComponent(id)}`, undefined, true),
   /** Shares the learner's pet with their groups; null stops sharing. */
   setPet: (pet: PetBadge | null) => request<void>('PUT', '/me/pet', { pet } satisfies SetPetRequest, true),
-  /** The gems and pet backup lives only in the Supabase backend (src/lib/extras.ts). */
-  getExtras: async (): Promise<ExtrasDoc | null> => {
-    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
-  },
-  putExtras: async (): Promise<void> => {
-    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
-  },
   /** Password reset needs email, which only the Supabase backend sends (PASSWORD_RESET hides the link). */
   requestPasswordReset: async (_email: string): Promise<void> => {
     throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
   },
   setNewPassword: async (_password: string): Promise<AuthResponse> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  /** The gems and pet backup lives only in the Supabase backend (src/lib/extras.ts). */
+  getExtras: async (): Promise<ExtrasDoc | null> => {
+    throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
+  },
+  putExtras: async (): Promise<void> => {
     throw new ApiRequestError(0, 'unsupported', GENERIC_MESSAGE);
   },
   /** Tokens are stateless – signing out only forgets the stored one (see clearAuth). */

@@ -15,11 +15,11 @@ import { USE_SUPABASE, authRedirectUrl } from './config';
 
 /**
  * Where Supabase returns to in the Android app: the app's own id as the link scheme, so the Play edition
- * (com.baktana.english) and the GitHub APK (com.spourt.english) each get the link back to themselves.
+ * (com.baktana.english) and the GitHub APK (com.baktana.english.sideload) each get the link back to themselves.
  * Both must be in Supabase's Redirect URLs list (docs/supabase.md).
  */
 export const PLAY_APP_REDIRECT = 'com.baktana.english://auth-callback';
-export const SIDELOAD_APP_REDIRECT = 'com.spourt.english://auth-callback';
+export const SIDELOAD_APP_REDIRECT = 'com.baktana.english.sideload://auth-callback';
 /** Kept for the Play edition's default (tests, and as the fallback when the app id can't be read). */
 export const GOOGLE_APP_REDIRECT = PLAY_APP_REDIRECT;
 

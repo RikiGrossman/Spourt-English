@@ -62,7 +62,7 @@ export interface SavedPlacement {
   answers: boolean[];
 }
 
-export const PLACEMENT_KEY = 'spourt-english:placement:v1';
+export const PLACEMENT_KEY = 'baktana-english:placement:v1';
 
 /**
  * Parses a stored test, or null when it is malformed, finished, or no longer matches the

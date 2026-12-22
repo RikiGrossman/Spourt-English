@@ -195,7 +195,7 @@ const TABS = ALL_TABS.filter(
   (tab) => (tab.name !== 'league' || ACCOUNTS_ENABLED) && (tab.name !== 'call' || CALLS_ENABLED),
 );
 
-const PET_SHARED_KEY = 'spourt-english:pet-shared:v1';
+const PET_SHARED_KEY = 'baktana-english:pet-shared:v1';
 
 /** Sends the pet badge (JSON) to the learner's groups unless this exact badge was already sent. */
 async function sharePet(userId: string, badge: string) {
@@ -973,8 +973,8 @@ function Screens() {
         )}
         {screen.name === 'today' && frozeDays > 0 && (
           <p className="freeze-banner pop" role="status">
-            <Icon name="snowflake" /> הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}). עכשיו
-            תורכם!
+            <Icon name="snowflake" /> הקפאת רצף שמרה על הרצף שלכם ({frozeDays === 1 ? 'יום אחד' : `${frozeDays} ימים`}).
+            עכשיו תורכם!
           </p>
         )}
         {screen.name === 'today' && <DailyGoalCard progress={progress} due={srs.due} onReview={startReview} />}

@@ -6,7 +6,7 @@
 import { parseGems, type GemState } from './gems';
 import { parsePet, type PetState } from './pet';
 
-export const USER_STASH_KEY = 'spourt-english:user-stash:v1';
+export const USER_STASH_KEY = 'baktana-english:user-stash:v1';
 
 export interface UserStash {
   gems: GemState;

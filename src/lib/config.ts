@@ -26,7 +26,7 @@ export function isPasswordRecoveryLink(hash = typeof window === 'undefined' ? ''
  * GitHub Pages address.
  */
 export const PUBLIC_SITE_URL: string =
-  import.meta.env.VITE_SITE_URL || 'https://rikigrossman.github.io/Spourt-English/';
+  import.meta.env.VITE_SITE_URL || 'https://rikigrossman.github.io/baktana-english/';
 
 /**
  * The privacy policy and terms (public/privacy.html, public/terms.html). Always the public

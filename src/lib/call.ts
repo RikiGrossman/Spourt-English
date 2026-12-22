@@ -93,7 +93,7 @@ export function retryRequest(
   return turnRequest({ ...state, lines: state.lines.slice(0, -1) }, last.text, pace, level);
 }
 
-const CORRECTION_LEVEL_KEY = 'spourt-english:call-correction-level:v1';
+const CORRECTION_LEVEL_KEY = 'baktana-english:call-correction-level:v1';
 
 /** The teacher's correction level the learner picked last time on this device ('normal' if none). */
 export function loadCorrectionLevel(): CorrectionLevel {

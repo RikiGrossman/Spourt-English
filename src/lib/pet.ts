@@ -19,7 +19,7 @@ import { dateKey } from './progress';
 import { readWithLegacy } from './legacy-keys';
 import { initialHome, parseHome, type HomeState } from './pet-home';
 
-export const PET_KEY = 'spourt-english:pet:v1';
+export const PET_KEY = 'baktana-english:pet:v1';
 
 export interface Species {
   id: string;

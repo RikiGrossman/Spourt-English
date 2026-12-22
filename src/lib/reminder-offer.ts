@@ -5,7 +5,7 @@
 
 import { readWithLegacy } from './legacy-keys';
 
-const STORAGE_KEY = 'spourt-english:reminder-offer:v1';
+const STORAGE_KEY = 'baktana-english:reminder-offer:v1';
 
 /** Whether the offer was already answered (accepted or declined) on this device. */
 export function loadReminderOffered(): boolean {

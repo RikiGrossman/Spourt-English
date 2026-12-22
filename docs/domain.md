@@ -1,6 +1,6 @@
 # דומיין משלנו: baktanaenglish.co.il
 
-האתר מתארח ב־GitHub Pages, וכרגע כתובתו `https://rikigrossman.github.io/Spourt-English/`. כדי להעביר אותו לכתובת `https://baktanaenglish.co.il` עושים את השלבים האלה **לפי הסדר**. הקוד כבר מוכן: הבנייה של האתר מזהה את הדומיין לבד, ואפליקציית האנדרואיד עוברת אליו כשמגדירים משתנה אחד (שלב 4).
+האתר מתארח ב־GitHub Pages, וכרגע כתובתו `https://rikigrossman.github.io/baktana-english/`. כדי להעביר אותו לכתובת `https://baktanaenglish.co.il` עושים את השלבים האלה **לפי הסדר**. הקוד כבר מוכן: הבנייה של האתר מזהה את הדומיין לבד, ואפליקציית האנדרואיד עוברת אליו כשמגדירים משתנה אחד (שלב 4).
 
 עד שכל השלבים מסתיימים, האתר ממשיך לעבוד בכתובת הישנה. אחרי המעבר הכתובת הישנה מפנה לחדשה אוטומטית.
 
@@ -42,6 +42,7 @@
 ב־Supabase: ‏Authentication ← URL Configuration:
 - **Site URL:** `https://baktanaenglish.co.il/`
 - **Redirect URLs** ← Add URL: `https://baktanaenglish.co.il/**`. משאירים גם את הכתובת הישנה של github.io, כי מיילים שכבר נשלחו מפנים אליה.
+- הלוגו במיילים (`supabase/templates/*.html`) נטען מכתובת קבועה ב־github.io, שממשיכה לעבוד אחרי המעבר (GitHub מפנה לדומיין). אפשר להחליף אותה ל־`https://baktanaenglish.co.il/icons/apple-touch-icon.png`.
 
 ## 6. לבנות מחדש
 ב־repo: ‏Actions ← **Android APK** ← Run workflow (על `main`). בסיומה רץ אוטומטית גם **Deploy to GitHub Pages**.
@@ -49,7 +50,7 @@
 ## 7. לבדוק
 - `https://baktanaenglish.co.il` נפתח עם מנעול (HTTPS).
 - `https://baktanaenglish.co.il/privacy.html` נפתח.
-- `https://rikigrossman.github.io/Spourt-English/` מפנה לכתובת החדשה.
+- `https://rikigrossman.github.io/baktana-english/` מפנה לכתובת החדשה.
 - הרשמה עם חשבון חדש: הקישור במייל האישור מוביל ל־`baktanaenglish.co.il`.
 
 ## אחרי המעבר

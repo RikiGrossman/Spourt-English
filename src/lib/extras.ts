@@ -20,7 +20,7 @@ export interface ExtrasClient {
   putExtras: (doc: ExtrasDoc) => Promise<void>;
 }
 
-export const EXTRAS_META_KEY = 'spourt-english:extras-sync:v1';
+export const EXTRAS_META_KEY = 'baktana-english:extras-sync:v1';
 
 /** `changed`: last local change (ms); `synced`: the `updated` of the copy last matched with the account. */
 export interface ExtrasMeta {
