@@ -7,11 +7,26 @@ import {
   type CallAccess,
   type CallMessage,
   type CallStatusResponse,
+  type CallSummaryResponse,
   type CallTurnResponse,
 } from '../../../shared/call';
-import { buildSystemPrompt, parseModelOutput } from '../../../shared/call-prompts';
-import { checkModelReply, checkUserMessage, safeReply, sanitizeTurnRequest } from '../../../shared/call-safety';
+import {
+  buildSummaryMessage,
+  buildSummaryPrompt,
+  buildSystemPrompt,
+  parseModelOutput,
+  parseSummaryOutput,
+  SUMMARY_OUTPUT_SCHEMA,
+} from '../../../shared/call-prompts';
+import {
+  checkModelReply,
+  checkUserMessage,
+  safeReply,
+  sanitizeSummaryRequest,
+  sanitizeTurnRequest,
+} from '../../../shared/call-safety';
 import { isNewCall, isPremium, usageDay } from '../../../shared/premium';
+import { REPORT_LIMIT_MESSAGE, sanitizeReport } from '../../../shared/report';
 import { HttpError, badRequest } from '../errors';
 import type { Repo } from '../repo';
 
@@ -106,7 +121,12 @@ export function countLearnerTurns(body: unknown): number {
 }
 
 /** One Messages API request; returns the reply text, or throws a 502 HttpError. */
-async function callModel(options: Required<CallModelOptions>, system: string, messages: AnthropicMessage[]) {
+async function callModel(
+  options: Required<CallModelOptions>,
+  system: string,
+  messages: AnthropicMessage[],
+  schema: object = CALL_OUTPUT_SCHEMA,
+) {
   let res: Response;
   try {
     res = await options.fetch(ANTHROPIC_URL, {
@@ -120,7 +140,7 @@ async function callModel(options: Required<CallModelOptions>, system: string, me
         model: options.model,
         max_tokens: MAX_TOKENS,
         // Short spoken replies: keep thinking minimal for latency.
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: CALL_OUTPUT_SCHEMA } },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
         system,
         messages,
       }),
@@ -205,6 +225,34 @@ export async function callTurn(
   };
 }
 
+/** The call's main mistakes. Same checks and charging as a turn; null for an invalid request. */
+export async function callSummary(
+  body: unknown,
+  model: CallModelOptions,
+  charge?: ChargeTurn,
+): Promise<CallSummaryResponse | null> {
+  const apiKey = model.apiKey ?? process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw unavailable();
+  const req = sanitizeSummaryRequest(body);
+  if (!req) return null;
+  charge?.(false);
+  const raw = await callModel(
+    {
+      apiKey,
+      model: model.model ?? (process.env.CALL_MODEL || DEFAULT_CALL_MODEL),
+      fetch: model.fetch ?? fetch,
+      timeoutMs: model.timeoutMs ?? TIMEOUT_MS,
+    },
+    buildSummaryPrompt(),
+    [{ role: 'user', content: buildSummaryMessage(req.history) }],
+    SUMMARY_OUTPUT_SCHEMA,
+  );
+  if (raw === null) return { mistakes: [] };
+  const mistakes = parseSummaryOutput(raw);
+  if (!mistakes) throw failed();
+  return { mistakes: mistakes.filter((m) => checkModelReply(m.corrected) && checkModelReply(m.explanationHe)) };
+}
+
 /**
  * AI phone-call practice (shared/call.ts). Signed-in premium learners (PREMIUM_EMAILS allowlist) with
  * CALL_LIMITS, and testers (TESTER_EMAILS) with the shorter TESTER_LIMITS, per local day (server TZ,
@@ -250,6 +298,28 @@ export function callRouter(
     const body = await callTurn(req.body, model, charge, limits.maxTurns);
     if (!body) throw badRequest('invalid_call', 'הבקשה לשיחה אינה תקינה');
     res.json(body);
+  });
+
+  router.post('/call/summary', limiter, requireAuth, async (req, res) => {
+    const userId = res.locals.userId!;
+    const level = access(userId);
+    if (!level) throw premiumRequired();
+    const limits = limitsFor(level);
+    const body = await callSummary(req.body, model, (newCall) => {
+      const result = repo.recordCallTurn(userId, usageDay(), newCall, limits);
+      if (!result.allowed) throw turnsLimit();
+      return result.calls;
+    });
+    if (!body) throw badRequest('invalid_call', 'הבקשה לשיחה אינה תקינה');
+    res.json(body);
+  });
+
+  // Any signed-in learner may report: a lapsed subscription must not block a report.
+  router.post('/call/report', limiter, requireAuth, (req, res) => {
+    const report = sanitizeReport(req.body);
+    if (!report) throw badRequest('invalid_report', 'הדיווח אינו תקין');
+    if (!repo.addAiReport(res.locals.userId!, report)) throw new HttpError(429, 'daily_limit', REPORT_LIMIT_MESSAGE);
+    res.status(204).end();
   });
 
   return router;

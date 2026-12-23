@@ -10,6 +10,7 @@ import { MAX_HEARTS, msUntilNextHeart, type Progress } from '../lib/progress';
 import type { Settings, ThemeChoice } from '../lib/settings';
 import { Icon, type IconName } from './Icon';
 import { ReminderSettings } from './ReminderSettings';
+import { MyDaySettings } from './MyDaySettings';
 import { PremiumBadge, avatarFace } from './TopBar';
 
 interface Props {
@@ -202,6 +203,8 @@ export function Profile(props: Props) {
       </section>
 
       <ReminderSettings settings={settings} onSettings={props.onSettings} />
+
+      <MyDaySettings />
 
       <section className="panel">
         <h3>הגדרות</h3>

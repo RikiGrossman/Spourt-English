@@ -41,6 +41,8 @@ import { takeJoinCode, useGroups } from './lib/groups';
 import { needsOnboarding, reachesGoal, setDailyGoal } from './lib/goals';
 import { loadIntroSeen, markIntroSeen, shouldAutoShowIntro } from './lib/intro-seen';
 import { callXp } from './lib/call';
+import { disconnectMyDay, flushMyDay, recordStudy } from './lib/my-day';
+import { reviewCall, type CallReview } from './lib/call-mistakes';
 import { canPractice, completePractice } from './lib/practice';
 import {
   applyStreakFreeze,
@@ -123,7 +125,7 @@ import {
 } from './lib/signup-prompt';
 import { setSoundEnabled, sounds } from './lib/sound';
 import { useSettings } from './lib/settings';
-import { useSrs } from './lib/srs';
+import { takeMistakes, useSrs } from './lib/srs';
 import { stashUserData, takeUserStash } from './lib/user-stash';
 import { useBackFallback } from './lib/back';
 import { useProgress } from './lib/store';
@@ -170,7 +172,7 @@ type Screen =
     }
   /** An AI phone call in progress, and its summary after hanging up. */
   | { name: 'call-active'; persona: Persona }
-  | { name: 'call-summary'; result: CallResult; xp: number }
+  | { name: 'call-summary'; result: CallResult; xp: number; review: Promise<CallReview> }
   /** The premium screen (plans, buying, restoring). */
   | { name: 'premium'; back: Tab };
 
@@ -260,6 +262,19 @@ function Screens() {
   const streak = visibleStreak(progress);
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
+  // Messages to "היום שלי" that didn't get through are sent on launch, on return and when back online.
+  useEffect(() => {
+    const send = () => {
+      if (!document.hidden) void flushMyDay();
+    };
+    send();
+    window.addEventListener('online', send);
+    document.addEventListener('visibilitychange', send);
+    return () => {
+      window.removeEventListener('online', send);
+      document.removeEventListener('visibilitychange', send);
+    };
+  }, []);
   useEffect(() => {
     void premiumOffered().then(setPremiumOnSale);
   }, []);
@@ -443,6 +458,7 @@ function Screens() {
     if (stash) {
       updateGems(() => stash.gems);
       updatePet(() => stash.pet);
+      if (stash.mistakes) srs.restoreMistakes(stash.mistakes);
     }
     account.signIn(res);
     saveSignupPrompt(retire(loadSignupPrompt()));
@@ -482,8 +498,10 @@ function Screens() {
     if (!user) return;
     // A slow network doesn't hold the sign-out for long; whatever didn't get through is lost.
     await Promise.race([Promise.all([account.sync(), srs.flush()]), new Promise((done) => setTimeout(done, 5_000))]);
-    stashUserData(user.id, { gems, pet });
+    stashUserData(user.id, { gems, pet, mistakes: takeMistakes(srs.store) });
     account.signOut();
+    // The mailbox code is this learner's own; the next one mustn't write to it.
+    disconnectMyDay();
     reset();
     srs.clear();
     resetGems();
@@ -599,6 +617,8 @@ function Screens() {
         onShop={() => setScreen({ name: 'shop' })}
         onFinish={(raw) => {
           const durationMs = Math.min(MAX_DURATION_MS, Math.max(0, raw.durationMs));
+          // The link to "היום שלי", when the learner set one up.
+          recordStudy(review ? 'review' : 'lesson', durationMs);
           if (review) {
             const result = { ...raw, xp: REVIEW_XP };
             const after = completePractice(progress, REVIEW_XP);
@@ -831,13 +851,17 @@ function Screens() {
         key={screen.persona.id}
         persona={screen.persona}
         onEnd={(result) => {
+          if (result.turns > 0) recordStudy('call', result.durationMs);
           const xp = callXp(result.turns);
           if (xp > 0) {
             const after = completePractice(progress, xp);
             update((p) => completePractice(p, xp));
             void account.sync(after);
           }
-          setScreen({ name: 'call-summary', result, xp });
+          // The mistakes go into the review even if the learner leaves the summary before they arrive.
+          const review = reviewCall(result);
+          void review.then((r) => srs.addMistakes(r.mistakes));
+          setScreen({ name: 'call-summary', result, xp, review });
         }}
         onBack={() => setScreen({ name: 'call' })}
         onCallsToday={onCallsToday}
@@ -859,6 +883,7 @@ function Screens() {
       <CallSummary
         result={screen.result}
         xp={screen.xp}
+        review={screen.review}
         onNewCall={() => setScreen({ name: 'call' })}
         onBack={() => setScreen({ name: 'path' })}
       />
@@ -1136,7 +1161,10 @@ function Screens() {
             onGoal={(xp) => update((p) => setDailyGoal(p, xp))}
             onSignIn={ACCOUNTS_ENABLED ? goAuth : undefined}
             onSignOut={() => void signOut()}
-            onDeleteAccount={account.deleteAccount}
+            onDeleteAccount={async (password) => {
+              await account.deleteAccount(password);
+              disconnectMyDay();
+            }}
             onSync={() => void account.sync()}
             avatar={avatarEmoji(gems)}
             gems={gems.gems}

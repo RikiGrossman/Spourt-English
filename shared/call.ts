@@ -89,6 +89,32 @@ export interface Correction {
   explanationHe: string;
 }
 
+/** Most mistakes a finished call adds to the review. */
+export const MAX_MISTAKES = 3;
+/** Conversation lines sent for the summary (CALL_LIMITS.maxTurns learner turns and the replies). */
+export const MAX_SUMMARY_LINES = 81;
+
+/** One of the call's main mistakes, ready to practise. */
+export interface Mistake extends Correction {
+  /** Hebrew translation of `corrected` (missing for a mistake taken from a live correction). */
+  he?: string;
+}
+
+/**
+ * After hanging up: POST /api/call/summary on the Express server, or POST call-turn with this body on
+ * Supabase. Needs the same access as a turn and counts as one toward the daily turn limit.
+ */
+export interface CallSummaryRequest {
+  kind: 'summary';
+  persona: PersonaId;
+  history: CallMessage[];
+}
+
+export interface CallSummaryResponse {
+  /** At most MAX_MISTAKES, the most important first. */
+  mistakes: Mistake[];
+}
+
 /** Limits enforced on both sides. */
 export const CALL_LIMITS = {
   /** Characters in one learner message. */

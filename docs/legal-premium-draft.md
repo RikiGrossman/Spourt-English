@@ -80,6 +80,8 @@ awk '/^```diff$/{f=1;next} f&&/^```$/{f=0} f' docs/legal-premium-draft.md | git 
 
 ## ה־diff המלא
 
+> **שימו לב (23 בדצמבר 2026):** ה־diff שלמטה כבר לא חל על הקבצים (הם השתנו מאז), ומספרי הסעיפים זזו: ב־`privacy.html` נוסף סעיף 6 ("היום שלי"), ולכן המנוי יהיה סעיף 7. מעתיקים ידנית את שני הסעיפים שלמעלה וממספרים מחדש.
+
 ```diff
 diff --git a/public/privacy.html b/public/privacy.html
 index 534d32f..617e81e 100644

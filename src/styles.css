@@ -3105,6 +3105,74 @@ button:disabled {
   color: var(--call-muted);
 }
 
+/* Reporting an AI answer (ReportButton): on the dark call screen and on ordinary panels. */
+.report-open,
+.report-box .link-btn,
+.call-transcript summary {
+  min-height: 44px;
+}
+
+.report-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.report-box,
+.report-done {
+  margin: 8px 0 0;
+}
+
+.report-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-reason {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.call-screen .report-open {
+  color: var(--call-muted);
+}
+
+.call-screen .report-reason {
+  border-color: var(--call-muted);
+}
+
+.call-transcript {
+  width: 100%;
+  text-align: start;
+}
+
+.call-transcript summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.call-transcript ul {
+  padding: 0;
+  list-style: none;
+}
+
+.call-transcript li {
+  padding: 8px 0;
+  border-top: 2px solid var(--border);
+}
+
 .caption-flag {
   margin: 8px 0 0;
   color: var(--call-muted);
@@ -3493,6 +3561,15 @@ button:disabled {
 .call-learned h2 {
   margin: 0 0 8px;
   font-size: var(--text-lg);
+}
+
+.my-day .field {
+  margin-bottom: 8px;
+}
+
+.call-mistakes ol {
+  margin: 0;
+  padding-inline-start: 22px;
 }
 
 .call-learned ul {

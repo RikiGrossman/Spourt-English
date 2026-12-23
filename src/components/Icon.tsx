@@ -10,6 +10,10 @@ import type { SVGProps } from 'react';
 type Shape = readonly ['path' | 'circle' | 'rect' | 'line' | 'polyline', Record<string, string>];
 
 const ICONS = {
+  flag: [
+    ['path', { d: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' }],
+    ['line', { x1: '4', x2: '4', y1: '22', y2: '15' }],
+  ],
   'alarm-clock': [
     ['circle', { cx: '12', cy: '13', r: '8' }],
     ['path', { d: 'M12 9v4l2 2' }],

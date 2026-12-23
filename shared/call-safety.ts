@@ -7,8 +7,8 @@
  * and a false positive interrupts a practice conversation. The system prompt (shared/call-prompts.ts) is the
  * main line of defence; these checks catch the clear cases deterministically.
  */
-import { CALL_LIMITS, findPersona } from './call';
-import type { CallMessage, CallTurnRequest, Persona, PersonaId } from './call';
+import { CALL_LIMITS, findPersona, MAX_SUMMARY_LINES } from './call';
+import type { CallMessage, CallTurnRequest, Persona, PersonaId, CallSummaryRequest } from './call';
 
 export type CallFlag = 'inappropriate' | 'personal_info' | 'self_harm';
 
@@ -174,6 +174,23 @@ function sanitizeHistoryEntry(value: unknown): CallMessage | null {
   if ((role !== 'user' && role !== 'assistant') || typeof text !== 'string') return null;
   const clean = cleanText(text).slice(0, MAX_HISTORY_TEXT_CHARS);
   return clean ? { role, text: clean } : null;
+}
+
+/**
+ * Validates a summary request: a known persona and at least one line of the learner's. Blocked lines
+ * (personal details, inappropriate…) are left out, so they are neither sent again nor turned into
+ * review exercises.
+ */
+export function sanitizeSummaryRequest(body: unknown): CallSummaryRequest | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const { persona, history } = body as Record<string, unknown>;
+  if (typeof persona !== 'string' || !findPersona(persona) || !Array.isArray(history)) return null;
+  const lines = history
+    .map(sanitizeHistoryEntry)
+    .filter((m): m is CallMessage => m !== null && (m.role !== 'user' || !checkUserMessage(m.text).flagged))
+    .slice(-MAX_SUMMARY_LINES);
+  if (!lines.some((m) => m.role === 'user')) return null;
+  return { kind: 'summary', persona: persona as PersonaId, history: lines };
 }
 
 /**

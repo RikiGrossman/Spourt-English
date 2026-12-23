@@ -125,12 +125,33 @@ test('a premium learner sees the calls left, and the teacher replies and correct
   await page.getByRole('button', { name: 'תרגום' }).click();
   await expect(page.locator('.caption-he')).toHaveText('איזה כיף, הלכת לים! שחית?');
 
+  // Reporting the answer stays on the call (Google Play's AI-generated content policy).
+  await page.getByRole('button', { name: 'דיווח על תשובה לא ראויה' }).click();
+  await page.getByRole('button', { name: 'פוגעני או לא מכבד' }).click();
+  await expect(page.locator('.report-done')).toContainText('הדיווח התקבל');
+
+  await page.route('**/api/call/summary', (route) =>
+    route.fulfill({
+      json: {
+        mistakes: [
+          {
+            original: 'I go to the beach yesterday',
+            corrected: 'I went to the beach yesterday',
+            he: 'הלכתי לים אתמול',
+            explanationHe: 'בעבר אומרים went.',
+          },
+        ],
+      },
+    }),
+  );
   await page.getByRole('button', { name: 'ניתוק השיחה' }).click();
   const summary = page.locator('.call-summary');
+  await expect(summary.locator('.call-mistakes ins')).toHaveText('I went to the beach yesterday');
+  await expect(summary.locator('.call-mistakes')).toContainText('נוספו לחזרה');
   await expect(summary.getByRole('heading', { level: 1 })).toContainText('Emma');
   await expect(summary.locator('.call-stat').nth(1)).toContainText('1');
-  await expect(summary.getByRole('heading', { name: /מה למדנו/ })).toBeVisible();
-  await expect(summary.locator('.call-learned ins')).toHaveText('I went to the beach yesterday');
+  // The teacher's correction is one of the main mistakes, so it isn't listed a second time.
+  await expect(summary.locator('.call-more')).toHaveCount(0);
 
   // Back on the picker, the count includes this call.
   status.callsToday = 3;
@@ -183,7 +204,7 @@ test('the friend never shows corrections', async ({ page }) => {
 
   await page.getByRole('button', { name: 'ניתוק השיחה' }).click();
   await expect(page.locator('.call-summary')).toBeVisible();
-  await expect(page.locator('.call-learned')).toHaveCount(0);
+  await expect(page.locator('.call-more')).toHaveCount(0);
   await page.getByRole('button', { name: 'חזרה' }).click();
   await expect(page.locator('.path')).toBeVisible();
 });

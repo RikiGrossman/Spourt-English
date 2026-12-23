@@ -1,3 +1,4 @@
+import { REPORTS_PER_DAY, type AiReport } from '../../shared/report';
 import { randomUUID } from 'node:crypto';
 import type { AnalyticsEvent } from '../../shared/analytics';
 import type { ItemStates, LeaderboardEntry, User } from '../../shared/api';
@@ -103,6 +104,10 @@ export function createRepo(db: Db) {
       'INSERT INTO users (id, email, display_name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
     ),
     deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
+    countAiReports: db.prepare('SELECT COUNT(*) AS n FROM ai_reports WHERE user_id = ? AND created_at > ?'),
+    insertAiReport: db.prepare(
+      'INSERT INTO ai_reports (user_id, source, reason, content, created_at) VALUES (?, ?, ?, ?, ?)',
+    ),
     getProgress: db.prepare('SELECT json FROM progress WHERE user_id = ?'),
     upsertProgress: db.prepare(
       `INSERT INTO progress (user_id, json, updated_at) VALUES (?, ?, ?)
@@ -359,6 +364,13 @@ export function createRepo(db: Db) {
         }
       });
       return result;
+    },
+    /** Stores a report of an AI answer; false once the learner reached REPORTS_PER_DAY. */
+    addAiReport(userId: string, report: AiReport, now = Date.now()): boolean {
+      const row = q.countAiReports.get(userId, now - 24 * 60 * 60 * 1000) as { n: number };
+      if (Number(row.n) >= REPORTS_PER_DAY) return false;
+      q.insertAiReport.run(userId, report.source, report.reason, report.content, now);
+      return true;
     },
     leaderboard(meId: string | undefined, now = Date.now(), limit = 20): LeaderboardEntry[] {
       const rows = q.leaderboard.all(now - WEEK_MS, limit) as { id: string; displayName: string; weeklyXp: number }[];

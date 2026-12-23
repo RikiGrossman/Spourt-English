@@ -98,6 +98,16 @@ const migrations: string[] = [
   );
   CREATE INDEX duels_challenger ON duels(challenger_id);
   CREATE INDEX duels_opponent ON duels(opponent_id);`,
+  // #8 – learners' reports of AI answers (shared/report.ts), read by the owner.
+  `CREATE TABLE ai_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX ai_reports_user ON ai_reports(user_id, created_at);`,
 ];
 
 export function migrate(db: Db): void {

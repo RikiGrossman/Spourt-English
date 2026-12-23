@@ -7,6 +7,7 @@
  *   Headers: `Authorization: Bearer <the user's Supabase access token>` and `apikey: <anon/publishable key>`
  *   (supabase.functions.invoke sends both when a session exists).
  *   POST <SUPABASE_URL>/functions/v1/call-turn  body CallTurnRequest → 200 CallTurnResponse (with callsToday)
+ *   POST … call-turn  body CallSummaryRequest (kind: 'summary') → 200 CallSummaryResponse
  *   GET  <SUPABASE_URL>/functions/v1/call-turn  (no body)            → 200 CallStatusResponse
  *   Errors: 401 unauthorized, 403 premium_required (POST only; GET answers premium: false),
  *   429 daily_limit / rate_limited, 400 invalid_call / invalid_json, 502 call_failed, 503 call_unavailable.
@@ -26,9 +27,27 @@
  * Message content is never logged or stored.
  */
 import { callsLimitMessage, findPersona, limitsFor } from '../../../shared/call.ts';
-import type { CallMessage, CallStatusResponse, CallTurnResponse } from '../../../shared/call.ts';
-import { buildSystemPrompt, parseModelOutput } from '../../../shared/call-prompts.ts';
-import { checkModelReply, checkUserMessage, safeReply, sanitizeTurnRequest } from '../../../shared/call-safety.ts';
+import type {
+  CallMessage,
+  CallStatusResponse,
+  CallSummaryResponse,
+  CallTurnResponse,
+} from '../../../shared/call.ts';
+import {
+  buildSummaryMessage,
+  buildSummaryPrompt,
+  buildSystemPrompt,
+  parseModelOutput,
+  parseSummaryOutput,
+  SUMMARY_OUTPUT_SCHEMA,
+} from '../../../shared/call-prompts.ts';
+import {
+  checkModelReply,
+  checkUserMessage,
+  safeReply,
+  sanitizeSummaryRequest,
+  sanitizeTurnRequest,
+} from '../../../shared/call-safety.ts';
 import { isEntitled, isNewCall, isPremium, parsePremiumEmails, usageDay } from '../../../shared/premium.ts';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
@@ -257,7 +276,12 @@ async function chargeTurn(userId: string, newCall: boolean, limits: Limits): Pro
   return Number(result.calls ?? 0);
 }
 
-async function callModel(apiKey: string, system: string, messages: AnthropicMessage[]): Promise<string | null> {
+async function callModel(
+  apiKey: string,
+  system: string,
+  messages: AnthropicMessage[],
+  schema: object = CALL_OUTPUT_SCHEMA,
+): Promise<string | null> {
   let res: Response;
   try {
     res = await fetch(ANTHROPIC_URL, {
@@ -266,7 +290,7 @@ async function callModel(apiKey: string, system: string, messages: AnthropicMess
       body: JSON.stringify({
         model: Deno.env.get('CALL_MODEL') || DEFAULT_CALL_MODEL,
         max_tokens: MAX_TOKENS,
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: CALL_OUTPUT_SCHEMA } },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
         system,
         messages,
       }),
@@ -332,6 +356,26 @@ async function callTurn(body: unknown, user: SignedInUser, limits: Limits): Prom
   };
 }
 
+/** The call's main mistakes (POST with kind: 'summary'); counts as a turn, not as a call. */
+async function callSummary(body: unknown, user: SignedInUser, limits: Limits): Promise<CallSummaryResponse> {
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey) throw unavailable();
+  supabaseEnv();
+  const req = sanitizeSummaryRequest(body);
+  if (!req) throw new HttpError(400, 'invalid_call', 'הבקשה לשיחה אינה תקינה');
+  await chargeTurn(user.id, false, limits);
+  const raw = await callModel(
+    apiKey,
+    buildSummaryPrompt(),
+    [{ role: 'user', content: buildSummaryMessage(req.history) }],
+    SUMMARY_OUTPUT_SCHEMA,
+  );
+  if (raw === null) return { mistakes: [] };
+  const mistakes = parseSummaryOutput(raw);
+  if (!mistakes) throw failed();
+  return { mistakes: mistakes.filter((m) => checkModelReply(m.corrected) && checkModelReply(m.explanationHe)) };
+}
+
 async function callStatus(user: SignedInUser): Promise<CallStatusResponse> {
   const [premium, calls] = await Promise.all([premiumOf(user), callsToday(user.id)]);
   return { ...premium, callsToday: calls, callsPerDay: limitsFor(premium.tester ? 'tester' : 'premium').callsPerDay };
@@ -372,7 +416,8 @@ Deno.serve(async (request) => {
     } catch {
       return json(400, { error: 'invalid_json', message: 'הבקשה אינה תקינה' });
     }
-    return json(200, await callTurn(body, user, limits));
+    const summary = (body as { kind?: unknown } | null)?.kind === 'summary';
+    return json(200, await (summary ? callSummary : callTurn)(body, user, limits));
   } catch (err) {
     if (err instanceof HttpError) return json(err.status, { error: err.code, message: err.hebrew });
     console.error('[call-turn] unexpected error');

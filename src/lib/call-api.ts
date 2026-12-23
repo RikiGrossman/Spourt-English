@@ -1,6 +1,12 @@
 import type { ApiError } from '../../shared/api';
 import {
   CALL_LIMITS,
+  MAX_MISTAKES,
+  MAX_SUMMARY_LINES,
+  type CallMessage,
+  type CallSummaryRequest,
+  type Mistake,
+  type PersonaId,
   type CallStatusResponse,
   type CallTurnRequest,
   type CallTurnResponse,
@@ -9,6 +15,7 @@ import {
 import { parsePetDesign, type PetDesign, type PetDesignRequest } from '../../shared/pet-design';
 import { loadAuth } from './api';
 import { ApiRequestError } from './api-error';
+import { REPORT_LIMIT_MESSAGE, type AiReport } from '../../shared/report';
 import { ACCOUNTS_ENABLED, SUPABASE_ANON_KEY, SUPABASE_URL, USE_SUPABASE } from './config';
 
 /**
@@ -103,7 +110,7 @@ async function supabaseToken(): Promise<string | null> {
   }
 }
 
-type Path = 'turn' | 'status' | 'pet-design';
+type Path = 'turn' | 'status' | 'summary' | 'report' | 'pet-design';
 
 /** URL and headers for a call request; throws a 401 ApiRequestError when nobody is signed in. */
 async function endpoint(path: Path): Promise<{ url: string; headers: Record<string, string> }> {
@@ -226,12 +233,48 @@ export async function getCallStatus(signal?: AbortSignal): Promise<CallStatusRes
   return parsed;
 }
 
+/** The main mistakes of a finished call (at most MAX_MISTAKES). Throws ApiRequestError. */
+export async function summarizeCall(persona: PersonaId, history: CallMessage[]): Promise<Mistake[]> {
+  const body: CallSummaryRequest = { kind: 'summary', persona, history: history.slice(-MAX_SUMMARY_LINES) };
+  const data = await call('summary', { method: 'POST', body, timeoutMs: TURN_TIMEOUT_MS });
+  const list = (data as { mistakes?: unknown } | null)?.mistakes;
+  if (!Array.isArray(list)) throw new ApiRequestError(0, 'bad-response', GENERIC_MESSAGE);
+  return list
+    .filter(isCorrection)
+    .slice(0, MAX_MISTAKES)
+    .map(({ original, corrected, explanationHe, he }: Mistake) => ({
+      original,
+      corrected,
+      explanationHe,
+      ...(typeof he === 'string' && he ? { he } : {}),
+    }));
+}
+
 /** Whether a failed turn means the learner can't call any more (signed out, not premium, daily limit). */
 export function isCallBlocked(error: unknown): error is ApiRequestError {
   return (
     error instanceof ApiRequestError &&
     (error.status === 401 || error.status === 403 || (error.status === 429 && error.code === 'daily_limit'))
   );
+}
+
+export const REPORT_FAILED_MESSAGE = 'הדיווח לא נשלח. בדקו את החיבור ונסו שוב.';
+
+/** Sends a report of an AI answer. Throws ApiRequestError (Hebrew message). */
+export async function reportAiAnswer(report: AiReport): Promise<void> {
+  if (!USE_SUPABASE) {
+    await call('report', { method: 'POST', body: report, timeoutMs: STATUS_TIMEOUT_MS });
+    return;
+  }
+  // On Supabase the learner adds the row directly; row-level security keeps it their own.
+  if (!(await supabaseToken())) throw signedOut();
+  const { getSupabase } = await import('./supabase');
+  const { error } = await getSupabase().from('ai_reports').insert(report);
+  if (!error) return;
+  if (error.message.includes('too_many_reports')) {
+    throw new ApiRequestError(429, 'daily_limit', REPORT_LIMIT_MESSAGE);
+  }
+  throw new ApiRequestError(0, 'report', REPORT_FAILED_MESSAGE);
 }
 
 /** Designs a premium pet with AI (shared/pet-design.ts). Throws ApiRequestError (Hebrew message). */

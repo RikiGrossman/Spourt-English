@@ -5,12 +5,15 @@
  */
 import { parseGems, type GemState } from './gems';
 import { parsePet, type PetState } from './pet';
+import type { MistakeStash } from './srs';
 
 export const USER_STASH_KEY = 'baktana-english:user-stash:v1';
 
 export interface UserStash {
   gems: GemState;
   pet: PetState | null;
+  /** Call mistakes waiting in the review (they are not synced to the account). */
+  mistakes?: MistakeStash;
 }
 
 function storageKey(userId: string): string {
@@ -36,6 +39,7 @@ export function takeUserStash(userId: string): UserStash | null {
     return {
       gems: parseGems(JSON.stringify(data.gems ?? null)),
       pet: data.pet ? parsePet(JSON.stringify(data.pet)) : null,
+      ...(data.mistakes ? { mistakes: data.mistakes as MistakeStash } : {}),
     };
   } catch {
     return null;

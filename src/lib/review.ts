@@ -2,14 +2,16 @@
  * Review sessions built from due spaced-repetition items. Spec: docs/spec/v2.md §7.2.
  * Owned by the UI agent.
  */
+import type { Mistake } from '../../shared/call';
 import { parseItemKey, wordId } from '../../shared/item-keys';
 import { REVIEW_LENGTH } from '../../shared/srs';
 import { allLessons } from '../data/course';
 import type { Exercise, Lesson, Word } from '../types';
+import { tokenize } from './answer';
 import { buildSentence, typeSentence, vocabularyUpTo, wordChoice } from './exercises';
 import { generatePractice } from './practice';
 import type { Progress } from './progress';
-import type { Rng } from './random';
+import { shuffle, type Rng } from './random';
 import { dueKeys, upcomingKeys, type SrsStore } from './srs';
 
 /** Below this many spaced-repetition items the session is topped up with random practice. */
@@ -51,11 +53,43 @@ function findWord(id: string): WordRef | undefined {
   return wordIndex.get(id);
 }
 
-/** True when the key points at a word or sentence that exists in the course. */
-export function isReviewable(key: string): boolean {
+/**
+ * The exercise for a call mistake: build the corrected sentence from its Hebrew (with the words the
+ * learner got wrong as distractors), type it once known, or – without a translation – pick the right one.
+ */
+export function mistakeExercise(key: string, mistake: Mistake, rng: Rng, box = 0): Exercise {
+  const { original, corrected, he, explanationHe } = mistake;
+  if (!he) {
+    return {
+      kind: 'choice',
+      prompt: explanationHe || 'איזה משפט נכון?',
+      promptLang: 'he',
+      options: shuffle([corrected, original], rng),
+      answer: corrected,
+      itemKey: key,
+    };
+  }
+  if (box >= TYPE_FROM_BOX) return { kind: 'type', prompt: he, answers: [corrected], itemKey: key };
+  const tiles = tokenize(corrected);
+  const right = new Set(tiles.map((t) => t.toLowerCase()));
+  const wrong = [...new Set(tokenize(original).filter((t) => !right.has(t.toLowerCase())))].slice(0, 3);
+  return {
+    kind: 'build',
+    prompt: he,
+    promptLang: 'he',
+    answerLang: 'en',
+    bank: shuffle([...tiles, ...wrong], rng),
+    answers: [corrected],
+    itemKey: key,
+  };
+}
+
+/** True when the key points at a word or sentence of the course, or at a kept call mistake. */
+export function isReviewable(key: string, mistakes: SrsStore['mistakes'] = {}): boolean {
   const parsed = parseItemKey(key);
   if (!parsed) return false;
   if (parsed.kind === 'word') return findWord(parsed.id) !== undefined;
+  if (parsed.kind === 'mistake') return key in mistakes;
   const lesson = allLessons.find((l) => l.id === parsed.id);
   return lesson !== undefined && parsed.index! < lesson.sentences.length;
 }
@@ -64,9 +98,15 @@ export function isReviewable(key: string): boolean {
  * One exercise for one item key; undefined when the key is not in the course. Sentences in a
  * high box (`box` ≥ TYPE_FROM_BOX) are typed – free recall is the harder, stronger review.
  */
-export function reviewExercise(key: string, rng: Rng, box = 0): Exercise | undefined {
+export function reviewExercise(
+  key: string,
+  rng: Rng,
+  box = 0,
+  mistakes: SrsStore['mistakes'] = {},
+): Exercise | undefined {
   const parsed = parseItemKey(key);
   if (!parsed) return undefined;
+  if (parsed.kind === 'mistake') return mistakes[key] && mistakeExercise(key, mistakes[key], rng, box);
   if (parsed.kind === 'word') {
     const ref = findWord(parsed.id);
     if (!ref) return undefined;
@@ -99,15 +139,16 @@ export function buildReview(
   rng: Rng = Math.random,
   now = Date.now(),
 ): ReviewSession {
-  const due = dueKeys(srs, now).filter(isReviewable).slice(0, REVIEW_LENGTH);
+  const reviewable = (key: string) => isReviewable(key, srs.mistakes);
+  const due = dueKeys(srs, now).filter(reviewable).slice(0, REVIEW_LENGTH);
   const keys = [...due];
   if (keys.length < REVIEW_LENGTH) {
     // Ask for a few extra in case some are no longer in the course.
-    const upcoming = upcomingKeys(srs, REVIEW_LENGTH * 2, now).filter((k) => isReviewable(k) && !keys.includes(k));
+    const upcoming = upcomingKeys(srs, REVIEW_LENGTH * 2, now).filter((k) => reviewable(k) && !keys.includes(k));
     keys.push(...upcoming.slice(0, REVIEW_LENGTH - keys.length));
   }
   const exercises = keys
-    .map((key) => reviewExercise(key, rng, srs.items[key]?.box))
+    .map((key) => reviewExercise(key, rng, srs.items[key]?.box, srs.mistakes))
     .filter((e): e is Exercise => e !== undefined);
   let source: ReviewSource = keys.length > due.length ? 'mixed' : 'due';
 
