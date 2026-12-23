@@ -12,6 +12,7 @@ import {
 import { buildSystemPrompt, parseModelOutput } from '../../../shared/call-prompts';
 import { checkModelReply, checkUserMessage, safeReply, sanitizeTurnRequest } from '../../../shared/call-safety';
 import { isNewCall, isPremium, usageDay } from '../../../shared/premium';
+import { REPORT_LIMIT_MESSAGE, sanitizeReport } from '../../../shared/report';
 import { HttpError, badRequest } from '../errors';
 import type { Repo } from '../repo';
 
@@ -250,6 +251,14 @@ export function callRouter(
     const body = await callTurn(req.body, model, charge, limits.maxTurns);
     if (!body) throw badRequest('invalid_call', 'הבקשה לשיחה אינה תקינה');
     res.json(body);
+  });
+
+  // Any signed-in learner may report: a lapsed subscription must not block a report.
+  router.post('/call/report', limiter, requireAuth, (req, res) => {
+    const report = sanitizeReport(req.body);
+    if (!report) throw badRequest('invalid_report', 'הדיווח אינו תקין');
+    if (!repo.addAiReport(res.locals.userId!, report)) throw new HttpError(429, 'daily_limit', REPORT_LIMIT_MESSAGE);
+    res.status(204).end();
   });
 
   return router;

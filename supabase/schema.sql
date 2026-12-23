@@ -336,6 +336,39 @@ alter table public.billing_events enable row level security;
 revoke all on public.billing_events from public, anon, authenticated;
 grant select, insert, update, delete on public.billing_events to service_role;
 
+-- (6b) Reports of AI answers (shared/report.ts; required by Google Play). A signed-in learner can only
+-- add their own report; reading them is for the owner, in the dashboard (Table Editor → ai_reports).
+create table if not exists public.ai_reports (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  source text not null check (source in ('teacher', 'friend', 'barista', 'interviewer', 'pet')),
+  reason text not null check (reason in ('offensive', 'sexual', 'dangerous', 'wrong', 'other')),
+  content text not null check (char_length(content) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_reports_user on public.ai_reports (user_id, created_at);
+alter table public.ai_reports enable row level security;
+revoke all on public.ai_reports from public, anon, authenticated;
+grant insert (source, reason, content) on public.ai_reports to authenticated;
+grant select, insert, update, delete on public.ai_reports to service_role;
+drop policy if exists "insert own report" on public.ai_reports;
+create policy "insert own report" on public.ai_reports
+  for insert to authenticated with check (user_id = auth.uid());
+
+-- At most 30 reports per learner in 24 hours (REPORTS_PER_DAY).
+create or replace function public.ai_reports_limit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.ai_reports
+      where user_id = new.user_id and created_at > now() - interval '1 day') >= 30 then
+    raise exception 'too_many_reports';
+  end if;
+  return new;
+end; $$;
+drop trigger if exists ai_reports_limit on public.ai_reports;
+create trigger ai_reports_limit before insert on public.ai_reports
+  for each row execute function public.ai_reports_limit();
+
 -- (7) Groups, weekly group challenges and the period leaderboards (shared/groups.ts, docs/groups.md).
 -- Clients have no direct access to the group tables: everything goes through the functions below,
 -- which check membership and only ever expose display names and group names. A member's XP counts

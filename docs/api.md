@@ -2,6 +2,10 @@
 
 מקור האמת הוא הקובץ [`shared/api.ts`](../shared/api.ts) – הטיפוסים שם משותפים לאפליקציה (`src/`) ולשרת (`server/`). מסמך זה מסביר אותם בשפה אנושית, עם דוגמאות. אם יש סתירה – `shared/api.ts` קובע.
 
+## דיווח על תשובת AI
+
+`POST /api/call/report` 🔒 – גוף: `{ source, reason, content }` (ראו `shared/report.ts`). `204` בהצלחה, `400 invalid_report`, `429 daily_limit` אחרי 30 דיווחים ביממה. לא דורש פרימיום.
+
 ## כללי
 
 | נושא       | ערך                                                                                      |

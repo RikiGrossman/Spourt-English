@@ -13,6 +13,7 @@ import {
 } from '../../../shared/pet-design';
 import { errorMessage } from '../../lib/api';
 import { designPet } from '../../lib/call-api';
+import { ReportButton } from '../ReportButton';
 import { applyDesign, STAGES, type PetState } from '../../lib/pet';
 import { PetAvatar } from './PetAvatar';
 import { Icon } from '../Icon';
@@ -43,6 +44,8 @@ function startingDesign(pet: PetState): PetDesign {
 export function PetDesigner({ pet, xp, canUseAi, onSave, onCancel }: Props) {
   const [design, setDesign] = useState<PetDesign>(() => startingDesign(pet));
   const [prompt, setPrompt] = useState('');
+  /** The text the AI last wrote (name and description), for reporting it. */
+  const [generated, setGenerated] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const change = (patch: Partial<PetDesign>) => setDesign((d) => ({ ...d, ...patch }));
@@ -54,7 +57,9 @@ export function PetDesigner({ pet, xp, canUseAi, onSave, onCancel }: Props) {
     setError(null);
     try {
       // Refine an existing design; a new one starts from the wish alone.
-      setDesign(await designPet({ prompt, current: pet.design ? design : undefined }));
+      const next = await designPet({ prompt, current: pet.design ? design : undefined });
+      setDesign(next);
+      setGenerated(`${next.name} – ${next.bio}`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -106,6 +111,7 @@ export function PetDesigner({ pet, xp, canUseAi, onSave, onCancel }: Props) {
               </>
             )}
           </button>
+          {generated && <ReportButton key={generated} source="pet" content={generated} />}
           {error && (
             <p className="form-error" role="alert">
               {error}

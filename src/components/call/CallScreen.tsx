@@ -35,6 +35,7 @@ import type { CallResult } from './CallSummary';
 import { CorrectionView } from './CallSummary';
 import { Icon, type IconName } from '../Icon';
 import { PersonaPortrait } from './PersonaPortrait';
+import { ReportButton } from '../ReportButton';
 import { personaStyle } from './persona-style';
 
 interface Props {
@@ -132,6 +133,7 @@ export function CallScreen({ persona, onEnd, onBack, onCallsToday, onBlocked }: 
       durationMs: connectedRef.current === null ? 0 : Date.now() - connectedRef.current,
       turns: learnerTurns(state),
       corrections: allCorrections(state),
+      lines: state.lines,
     });
   }, [onEnd]);
 
@@ -305,7 +307,8 @@ export function CallScreen({ persona, onEnd, onBack, onCallsToday, onBlocked }: 
   const talkable = canTalk(call) && !connecting && !blocked;
   const lastUserIndex = lastIndexOf(call.lines, 'user');
   const lastUser: CallLine | undefined = call.lines[lastUserIndex];
-  const lastReply = call.lines[lastIndexOf(call.lines, 'assistant')];
+  const lastReplyIndex = lastIndexOf(call.lines, 'assistant');
+  const lastReply = call.lines[lastReplyIndex];
   // The reply to the learner's newest line hasn't arrived yet.
   const awaiting = lastUserIndex === call.lines.length - 1;
   // Lines the character answered – a blocked call with none goes straight back, without a summary.
@@ -440,6 +443,10 @@ export function CallScreen({ persona, onEnd, onBack, onCallsToday, onBlocked }: 
                     </button>
                     {showHe && <p className="caption-he">{lastReply.he}</p>}
                   </>
+                )}
+                {/* The greeting is written by us; every later line comes from the model. */}
+                {lastReplyIndex > 0 && (
+                  <ReportButton key={lastReplyIndex} source={persona.id} content={lastReply.text} />
                 )}
                 {lastReply.flagged && (
                   <p className="caption-flag">

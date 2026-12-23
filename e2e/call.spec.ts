@@ -125,6 +125,11 @@ test('a premium learner sees the calls left, and the teacher replies and correct
   await page.getByRole('button', { name: 'תרגום' }).click();
   await expect(page.locator('.caption-he')).toHaveText('איזה כיף, הלכת לים! שחית?');
 
+  // Reporting the answer stays on the call (Google Play's AI-generated content policy).
+  await page.getByRole('button', { name: 'דיווח על תשובה לא ראויה' }).click();
+  await page.getByRole('button', { name: 'פוגעני או לא מכבד' }).click();
+  await expect(page.locator('.report-done')).toContainText('הדיווח התקבל');
+
   await page.getByRole('button', { name: 'ניתוק השיחה' }).click();
   const summary = page.locator('.call-summary');
   await expect(summary.getByRole('heading', { level: 1 })).toContainText('Emma');

@@ -428,3 +428,35 @@ describe('testers', () => {
     expect((await status(other)).body.tester).toBeUndefined();
   });
 });
+
+describe('POST /api/call/report', () => {
+  beforeEach(() => setup(fakeFetch(modelJson('Hi!'))));
+
+  const report = (body: unknown, as: string | null = token) => {
+    const req = request(app).post('/api/call/report');
+    if (as) req.set('Authorization', `Bearer ${as}`);
+    return req.send(body as object);
+  };
+  const good = { source: 'friend', reason: 'offensive', content: 'Something rude' };
+  const rows = () => db.prepare('SELECT source, reason, content FROM ai_reports').all();
+
+  it('stores a report from any signed-in learner, premium or not', async () => {
+    const free = (await register('free@example.com')).token;
+    await report(good, free).expect(204);
+    expect(rows()).toEqual([{ ...good }]);
+  });
+
+  it('refuses guests and bad bodies', async () => {
+    await report(good, null).expect(401);
+    await report({ ...good, reason: 'spam' }).expect(400);
+    await report({ ...good, content: '   ' }).expect(400);
+    expect(rows()).toEqual([]);
+  });
+
+  it('caps the reports of one learner per day', async () => {
+    await setup(fakeFetch(modelJson('Hi!')), { callRateLimit: { max: 100, windowMs: 60_000 } });
+    for (let i = 0; i < 30; i++) await report(good).expect(204);
+    const res = await report(good).expect(429);
+    expect(res.body.error).toBe('daily_limit');
+  });
+});

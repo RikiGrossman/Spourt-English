@@ -9,6 +9,7 @@ import {
 import { parsePetDesign, type PetDesign, type PetDesignRequest } from '../../shared/pet-design';
 import { loadAuth } from './api';
 import { ApiRequestError } from './api-error';
+import { REPORT_LIMIT_MESSAGE, type AiReport } from '../../shared/report';
 import { ACCOUNTS_ENABLED, SUPABASE_ANON_KEY, SUPABASE_URL, USE_SUPABASE } from './config';
 
 /**
@@ -103,7 +104,7 @@ async function supabaseToken(): Promise<string | null> {
   }
 }
 
-type Path = 'turn' | 'status' | 'pet-design';
+type Path = 'turn' | 'status' | 'report' | 'pet-design';
 
 /** URL and headers for a call request; throws a 401 ApiRequestError when nobody is signed in. */
 async function endpoint(path: Path): Promise<{ url: string; headers: Record<string, string> }> {
@@ -232,6 +233,25 @@ export function isCallBlocked(error: unknown): error is ApiRequestError {
     error instanceof ApiRequestError &&
     (error.status === 401 || error.status === 403 || (error.status === 429 && error.code === 'daily_limit'))
   );
+}
+
+export const REPORT_FAILED_MESSAGE = 'הדיווח לא נשלח. בדקו את החיבור ונסו שוב.';
+
+/** Sends a report of an AI answer. Throws ApiRequestError (Hebrew message). */
+export async function reportAiAnswer(report: AiReport): Promise<void> {
+  if (!USE_SUPABASE) {
+    await call('report', { method: 'POST', body: report, timeoutMs: STATUS_TIMEOUT_MS });
+    return;
+  }
+  // On Supabase the learner adds the row directly; row-level security keeps it their own.
+  if (!(await supabaseToken())) throw signedOut();
+  const { getSupabase } = await import('./supabase');
+  const { error } = await getSupabase().from('ai_reports').insert(report);
+  if (!error) return;
+  if (error.message.includes('too_many_reports')) {
+    throw new ApiRequestError(429, 'daily_limit', REPORT_LIMIT_MESSAGE);
+  }
+  throw new ApiRequestError(0, 'report', REPORT_FAILED_MESSAGE);
 }
 
 /** Designs a premium pet with AI (shared/pet-design.ts). Throws ApiRequestError (Hebrew message). */

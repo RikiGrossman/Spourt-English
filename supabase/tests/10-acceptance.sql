@@ -389,4 +389,22 @@ select public.cancel_duel((select d.id from public.my_duels() d limit 1));
 select public.create_duel();
 reset role;
 
+-- (6b) AI reports: a learner adds their own, never reads them, and is capped at 30 a day.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000c1', false);
+insert into public.ai_reports (source, reason, content)
+  select 'friend', 'offensive', 'text ' || n from generate_series(1, 30) n;
+do $$ begin
+  insert into public.ai_reports (source, reason, content) values ('friend', 'offensive', 'one too many');
+  raise exception 'ai_reports: more than 30 a day';
+exception when raise_exception then
+  if sqlerrm <> 'too_many_reports' then raise; end if;
+end $$;
+do $$ begin
+  perform 1 from public.ai_reports;
+  raise exception 'ai_reports: a learner could read reports';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 select 'supabase acceptance: all checks passed' as result;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Correction, Persona } from '../../../shared/call';
-import { formatDuration } from '../../lib/call';
+import { formatDuration, type CallLine } from '../../lib/call';
+import { ReportButton } from '../ReportButton';
 import { PersonaPortrait } from './PersonaPortrait';
 import { personaStyle } from './persona-style';
 import { Icon } from '../Icon';
@@ -10,6 +11,8 @@ export interface CallResult {
   durationMs: number;
   turns: number;
   corrections: Correction[];
+  /** The whole conversation, so an answer can still be reported after hanging up. */
+  lines: CallLine[];
 }
 
 interface Props {
@@ -85,6 +88,28 @@ export function CallSummary({ result, xp, onNewCall, onBack }: Props) {
             </ul>
           )}
         </section>
+      )}
+
+      {result.lines.length > 1 && (
+        <details className="call-transcript">
+          <summary>
+            <Icon name="flag" /> דיווח על תשובה מהשיחה
+          </summary>
+          <ul>
+            {result.lines.map(
+              (line, i) =>
+                i > 0 &&
+                line.role === 'assistant' && (
+                  <li key={i}>
+                    <p dir="ltr" lang="en">
+                      {line.text}
+                    </p>
+                    <ReportButton source={persona.id} content={line.text} />
+                  </li>
+                ),
+            )}
+          </ul>
+        </details>
       )}
 
       <div className="call-summary-actions">
