@@ -55,6 +55,9 @@ jobs:
           VITE_PREMIUM_PUBLIC: ${{ vars.VITE_PREMIUM_PUBLIC }}
           # The call tab is open: premium learners and testers (TESTER_EMAILS) can call (src/lib/call-api.ts).
           VITE_CALLS_UNLOCKED: 'true'
+      # Privacy and account-deletion pages of the "Baktana" expenses app (served under /baktana/, not part of this app).
+      - name: Add hosted pages
+        run: cp -r hosted/. dist/
       - name: Add the Android APK
         env:
           GH_TOKEN: ${{ github.token }}

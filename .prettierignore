@@ -9,3 +9,6 @@ data
 test-results
 playwright-report
 android
+
+# Static pages of another app (copied as they are from its repository)
+hosted

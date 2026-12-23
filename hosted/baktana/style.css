@@ -1,0 +1,5 @@
+body { max-width: 640px; margin: 0 auto; padding: 24px 16px; line-height: 1.7; color: #17201C; background: #F4F6F2;
+  font-family: system-ui, "Segoe UI", Roboto, "Noto Sans Hebrew", Arial, sans-serif; }
+a { color: #1F6F5C; }
+.sub { color: #66716B; }
+@media (prefers-color-scheme: dark) { body { color: #E9EEEA; background: #121614; } a { color: #5CC2A5; } .sub { color: #9AA59F; } }
