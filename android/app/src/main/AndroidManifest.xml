@@ -7,19 +7,28 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- singleTop, not singleTask: Google Play may send the buyer to their bank app to approve a purchase,
+             and reopening the app must not clear the purchase screen on top of MainActivity (that cancels it). -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Sign in with Google comes back here: <applicationId>://auth-callback?code=... (src/lib/google-auth.ts) -->
+        </activity>
+
+        <!-- Sign in with Google comes back here: <applicationId>://auth-callback?code=... (src/lib/google-auth.ts).
+             It hands the link to the running MainActivity and closes the browser tab above it. -->
+        <activity
+            android:name=".AuthRedirectActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

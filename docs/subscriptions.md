@@ -24,6 +24,23 @@
 
 ---
 
+## בדיקה חוזרת לפני הפרסום (23 בדצמבר 2026)
+
+**גרסת Billing:** ‏`@revenuecat/purchases-capacitor` 13.7.4 ← `purchases-hybrid-common` 19.12.0 ← RevenueCat Android 10.27.0 ← **Google Play Billing Library 8.3.0** (נבדק בקובצי ה־POM ב־Maven Central). לפי [טבלת המועדים של Google](https://developer.android.com/google/play/billing/deprecation-faq), גרסה 8 מותרת לאפליקציות ולעדכונים חדשים עד **31 באוגוסט 2027** (ארכה: 1 בנובמבר 2027). לקראת קיץ 2027 משדרגים את התוסף.
+
+**אימות בשרת:** תקין. האפליקציה לא מחליטה מי פרימיום. RevenueCat מאמתת את הרכישה מול Google ומאשרת אותה (acknowledge), ‏`billing-webhook` בודק את הסוד, קורא את המצב העדכני מ־RevenueCat וכותב ל־`entitlements`, ו־`call-turn` קורא משם. לקוחות לא יכולים לקרוא או לכתוב את הטבלה. מגבלה ידועה: אם כל הניסיונות החוזרים של webhook נכשלים, אין תהליך השלמה. אפשר לשלוח את האירוע שוב מלוח הבקרה של RevenueCat.
+
+**תוקן:** ‏`MainActivity` הייתה `singleTask`, ואז רכישה שדורשת אישור באפליקציית הבנק עלולה להתבטל כשחוזרים לאפליקציה. עכשיו היא `singleTop`, והחזרה מהתחברות Google עוברת דרך `AuthRedirectActivity`. **לא נבנה ולא נבדק על מכשיר** (אין Android SDK בסביבת הפיתוח), ולכן לפני העלאה בודקים שני דברים: "המשך עם Google", ורכישת בדיקה שבמהלכה יוצאים לאפליקציה אחרת וחוזרים.
+
+**מה נשאר להגדיר ב־Play Console** (לפי מה שמתועד למטה כבוצע, זה מה שחסר; כדאי לאמת במסך עצמו):
+
+1. לאשר את ההפקדה הקטנה בחשבון הבנק, אם עוד לא.
+2. Monetize ← Subscriptions ← `premium`: לוודא שלשני ה־base plans יש **Grace period** ו־**Account hold** פעילים.
+3. לוודא שב־RevenueCat השורה "Can validate Google Play subscription purchases" ירוקה (ב־28 באוקטובר היא עוד נכשלה).
+4. להעלות את ה־`.aab` החדש, ולהריץ את בדיקות שלב 4 עם license testers.
+5. App content ← Data safety: להוסיף "Purchase history" ([store-release.md](store-release.md)).
+6. לפני מכירה לציבור: להחזיר את סעיפי המנוי לתנאים ולפרטיות ([legal-premium-draft.md](legal-premium-draft.md)).
+
 ## 1. Google Play Billing
 
 ### חובת השימוש ומה מותר
