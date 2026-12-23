@@ -33,7 +33,7 @@ export type ErrorCode =
   | 'E26'
   | 'E27';
 
-export type CefrLevel = 'Pre-A1' | 'A1' | 'A1+' | 'A2';
+export type CefrLevel = 'Pre-A1' | 'A1' | 'A1+' | 'A2' | 'B1';
 
 /** A vocabulary item taught in a lesson. */
 export interface Word {
