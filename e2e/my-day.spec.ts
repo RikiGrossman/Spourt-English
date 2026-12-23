@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishLesson, lessonsThrough, openLesson, seedProgress, toPath } from './helpers';
+import { finishLesson, lesson, openLesson, recordSpeech, seedProgress, toPath } from './helpers';
 
 /** The link to "היום שלי": Firestore is intercepted, so nothing leaves the machine. */
 test('after a lesson, a message goes to the connected inbox', async ({ page }) => {
@@ -8,6 +8,7 @@ test('after a lesson, a message goes to the connected inbox', async ({ page }) =
     sent.push({ url: route.request().url(), body: route.request().postDataJSON() });
     await route.fulfill({ json: {} });
   });
+  await recordSpeech(page);
   await seedProgress(page, {});
   await page.goto('/');
   await page.locator('.profile-chip').click();
@@ -18,7 +19,7 @@ test('after a lesson, a message goes to the connected inbox', async ({ page }) =
 
   await toPath(page);
   await openLesson(page, 'u1l1');
-  await finishLesson(page, lessonsThrough('u1l1'));
+  await finishLesson(page, lesson('u1l1'));
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0].url).toContain('/documents/inbox/0123456789abcdef0123456789abcdef/items?documentId=e');
   expect(sent[0].body.fields.text.stringValue).toMatch(/^למדתי אנגלית · .+ ✓$/);
