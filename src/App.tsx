@@ -41,6 +41,7 @@ import { takeJoinCode, useGroups } from './lib/groups';
 import { needsOnboarding, reachesGoal, setDailyGoal } from './lib/goals';
 import { loadIntroSeen, markIntroSeen, shouldAutoShowIntro } from './lib/intro-seen';
 import { callXp } from './lib/call';
+import { disconnectMyDay, flushMyDay, recordStudy } from './lib/my-day';
 import { reviewCall, type CallReview } from './lib/call-mistakes';
 import { canPractice, completePractice } from './lib/practice';
 import {
@@ -261,6 +262,19 @@ function Screens() {
   const streak = visibleStreak(progress);
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
+  // Messages to "היום שלי" that didn't get through are sent on launch, on return and when back online.
+  useEffect(() => {
+    const send = () => {
+      if (!document.hidden) void flushMyDay();
+    };
+    send();
+    window.addEventListener('online', send);
+    document.addEventListener('visibilitychange', send);
+    return () => {
+      window.removeEventListener('online', send);
+      document.removeEventListener('visibilitychange', send);
+    };
+  }, []);
   useEffect(() => {
     void premiumOffered().then(setPremiumOnSale);
   }, []);
@@ -486,6 +500,8 @@ function Screens() {
     await Promise.race([Promise.all([account.sync(), srs.flush()]), new Promise((done) => setTimeout(done, 5_000))]);
     stashUserData(user.id, { gems, pet, mistakes: takeMistakes(srs.store) });
     account.signOut();
+    // The mailbox code is this learner's own; the next one mustn't write to it.
+    disconnectMyDay();
     reset();
     srs.clear();
     resetGems();
@@ -601,6 +617,8 @@ function Screens() {
         onShop={() => setScreen({ name: 'shop' })}
         onFinish={(raw) => {
           const durationMs = Math.min(MAX_DURATION_MS, Math.max(0, raw.durationMs));
+          // The link to "היום שלי", when the learner set one up.
+          recordStudy(review ? 'review' : 'lesson', durationMs);
           if (review) {
             const result = { ...raw, xp: REVIEW_XP };
             const after = completePractice(progress, REVIEW_XP);
@@ -833,6 +851,7 @@ function Screens() {
         key={screen.persona.id}
         persona={screen.persona}
         onEnd={(result) => {
+          if (result.turns > 0) recordStudy('call', result.durationMs);
           const xp = callXp(result.turns);
           if (xp > 0) {
             const after = completePractice(progress, xp);
@@ -1142,7 +1161,10 @@ function Screens() {
             onGoal={(xp) => update((p) => setDailyGoal(p, xp))}
             onSignIn={ACCOUNTS_ENABLED ? goAuth : undefined}
             onSignOut={() => void signOut()}
-            onDeleteAccount={account.deleteAccount}
+            onDeleteAccount={async (password) => {
+              await account.deleteAccount(password);
+              disconnectMyDay();
+            }}
             onSync={() => void account.sync()}
             avatar={avatarEmoji(gems)}
             gems={gems.gems}

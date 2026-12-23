@@ -3563,6 +3563,10 @@ button:disabled {
   font-size: var(--text-lg);
 }
 
+.my-day .field {
+  margin-bottom: 8px;
+}
+
 .call-mistakes ol {
   margin: 0;
   padding-inline-start: 22px;
