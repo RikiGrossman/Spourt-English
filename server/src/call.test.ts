@@ -465,7 +465,10 @@ describe('POST /api/call/summary', () => {
   const mistake = { original: 'I goed', corrected: 'I went', he: 'הלכתי', explanationHe: 'עבר של go' };
   const body = { kind: 'summary', persona: 'friend', history: [{ role: 'user', text: 'I goed' }] };
   const summary = (payload: unknown, as: string = token) =>
-    request(app).post('/api/call/summary').set('Authorization', `Bearer ${as}`).send(payload as object);
+    request(app)
+      .post('/api/call/summary')
+      .set('Authorization', `Bearer ${as}`)
+      .send(payload as object);
 
   beforeEach(() => setup(fakeFetch(JSON.stringify({ mistakes: [mistake] }))));
 
