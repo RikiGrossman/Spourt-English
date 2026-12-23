@@ -41,6 +41,7 @@ import { takeJoinCode, useGroups } from './lib/groups';
 import { needsOnboarding, reachesGoal, setDailyGoal } from './lib/goals';
 import { loadIntroSeen, markIntroSeen, shouldAutoShowIntro } from './lib/intro-seen';
 import { callXp } from './lib/call';
+import { reviewCall, type CallReview } from './lib/call-mistakes';
 import { canPractice, completePractice } from './lib/practice';
 import {
   applyStreakFreeze,
@@ -123,7 +124,7 @@ import {
 } from './lib/signup-prompt';
 import { setSoundEnabled, sounds } from './lib/sound';
 import { useSettings } from './lib/settings';
-import { useSrs } from './lib/srs';
+import { takeMistakes, useSrs } from './lib/srs';
 import { stashUserData, takeUserStash } from './lib/user-stash';
 import { useBackFallback } from './lib/back';
 import { useProgress } from './lib/store';
@@ -170,7 +171,7 @@ type Screen =
     }
   /** An AI phone call in progress, and its summary after hanging up. */
   | { name: 'call-active'; persona: Persona }
-  | { name: 'call-summary'; result: CallResult; xp: number }
+  | { name: 'call-summary'; result: CallResult; xp: number; review: Promise<CallReview> }
   /** The premium screen (plans, buying, restoring). */
   | { name: 'premium'; back: Tab };
 
@@ -443,6 +444,7 @@ function Screens() {
     if (stash) {
       updateGems(() => stash.gems);
       updatePet(() => stash.pet);
+      if (stash.mistakes) srs.restoreMistakes(stash.mistakes);
     }
     account.signIn(res);
     saveSignupPrompt(retire(loadSignupPrompt()));
@@ -482,7 +484,7 @@ function Screens() {
     if (!user) return;
     // A slow network doesn't hold the sign-out for long; whatever didn't get through is lost.
     await Promise.race([Promise.all([account.sync(), srs.flush()]), new Promise((done) => setTimeout(done, 5_000))]);
-    stashUserData(user.id, { gems, pet });
+    stashUserData(user.id, { gems, pet, mistakes: takeMistakes(srs.store) });
     account.signOut();
     reset();
     srs.clear();
@@ -837,7 +839,10 @@ function Screens() {
             update((p) => completePractice(p, xp));
             void account.sync(after);
           }
-          setScreen({ name: 'call-summary', result, xp });
+          // The mistakes go into the review even if the learner leaves the summary before they arrive.
+          const review = reviewCall(result);
+          void review.then((r) => srs.addMistakes(r.mistakes));
+          setScreen({ name: 'call-summary', result, xp, review });
         }}
         onBack={() => setScreen({ name: 'call' })}
         onCallsToday={onCallsToday}
@@ -859,6 +864,7 @@ function Screens() {
       <CallSummary
         result={screen.result}
         xp={screen.xp}
+        review={screen.review}
         onNewCall={() => setScreen({ name: 'call' })}
         onBack={() => setScreen({ name: 'path' })}
       />

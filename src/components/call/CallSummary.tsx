@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CallReview } from '../../lib/call-mistakes';
 import type { Correction, Persona } from '../../../shared/call';
 import { formatDuration, type CallLine } from '../../lib/call';
 import { ReportButton } from '../ReportButton';
@@ -19,6 +20,8 @@ interface Props {
   result: CallResult;
   /** Points this call added to the learner's score. */
   xp: number;
+  /** The main mistakes, still on their way when the screen opens. */
+  review: Promise<CallReview>;
   onNewCall: () => void;
   onBack: () => void;
 }
@@ -31,11 +34,24 @@ function encouragement(turns: number): string {
 }
 
 /** After hanging up: how long the call was, how much the learner said and what the teacher fixed. */
-export function CallSummary({ result, xp, onNewCall, onBack }: Props) {
+export function CallSummary({ result, xp, review, onNewCall, onBack }: Props) {
   const { persona, durationMs, turns, corrections } = result;
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => heading.current?.focus(), []);
+
+  const [mistakes, setMistakes] = useState<CallReview | null>(null);
+  useEffect(() => {
+    let live = true;
+    void review.then((r) => live && setMistakes(r));
+    return () => {
+      live = false;
+    };
+  }, [review]);
+
+  // The teacher's live corrections that didn't make the top mistakes, so nothing is listed twice.
+  const listed = new Set(mistakes?.mistakes.map((m) => m.corrected.toLowerCase()));
+  const others = persona.corrects && mistakes ? corrections.filter((c) => !listed.has(c.corrected.toLowerCase())) : [];
 
   return (
     <div className="call-summary">
@@ -71,22 +87,44 @@ export function CallSummary({ result, xp, onNewCall, onBack }: Props) {
         </div>
       </div>
 
-      {persona.corrects && (
-        <section className="call-learned" aria-labelledby="call-learned-title">
-          <h2 id="call-learned-title">
-            <Icon name="notebook-pen" /> מה למדנו
+      {turns > 0 && (
+        <section className="call-learned call-mistakes" aria-labelledby="call-mistakes-title" aria-live="polite">
+          <h2 id="call-mistakes-title">
+            <Icon name="brain" /> הטעויות העיקריות לחזרה
           </h2>
-          {corrections.length === 0 ? (
-            <p className="muted">לא היו תיקונים הפעם – מעולה!</p>
+          {!mistakes ? (
+            <p className="muted">עוברים על השיחה…</p>
+          ) : mistakes.mistakes.length > 0 ? (
+            <>
+              <ol>
+                {mistakes.mistakes.map((m) => (
+                  <li key={m.corrected}>
+                    <CorrectionView correction={m} />
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">נוספו לחזרה החכמה במכשיר הזה.</p>
+            </>
           ) : (
-            <ul>
-              {corrections.map((c, i) => (
-                <li key={i}>
-                  <CorrectionView correction={c} />
-                </li>
-              ))}
-            </ul>
+            <p className="muted">
+              {mistakes.failed ? 'לא הצלחנו לבדוק את השיחה הפעם.' : 'לא מצאנו טעויות עיקריות – כל הכבוד!'}
+            </p>
           )}
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="call-learned call-more" aria-labelledby="call-learned-title">
+          <h2 id="call-learned-title">
+            <Icon name="notebook-pen" /> עוד תיקונים מהשיחה
+          </h2>
+          <ul>
+            {others.map((c, i) => (
+              <li key={i}>
+                <CorrectionView correction={c} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

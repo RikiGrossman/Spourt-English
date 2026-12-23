@@ -3,7 +3,9 @@
  * analytics and the dashboards. Spec: docs/spec/v2.md §6.2.
  *
  * - word:     `w:<wordId>` – one learning state per word across the whole course;
- * - sentence: `s:<lessonId>:<index>` – index of the sentence inside its lesson (0-based).
+ * - sentence: `s:<lessonId>:<index>` – index of the sentence inside its lesson (0-based);
+ * - mistake:  `c:<16 hex>` – a mistake from a phone call. Its text lives only on the device
+ *   (SrsStore.mistakes), so these keys are never uploaded.
  *
  * Because sentence keys use the position, sentences inside an existing lesson are never
  * reordered or deleted; new ones are appended (style rule in docs/spec/v2.md §5.4).
@@ -11,7 +13,7 @@
  */
 import type { Word } from '../src/types';
 
-export type ItemKind = 'word' | 'sentence';
+export type ItemKind = 'word' | 'sentence' | 'mistake';
 
 export interface ParsedItemKey {
   kind: ItemKind;
@@ -24,7 +26,7 @@ export interface ParsedItemKey {
 /** Longest key accepted by the backends. */
 export const MAX_ITEM_KEY_LENGTH = 80;
 
-const ITEM_KEY_RE = /^(w:[^\s].{0,77}|s:u\d{1,2}l\d{1,2}:\d{1,2})$/;
+const ITEM_KEY_RE = /^(w:[^\s].{0,77}|s:u\d{1,2}l\d{1,2}:\d{1,2}|c:[0-9a-f]{16})$/;
 
 /** The stable id of a word: `word.id`, or the English text lower-cased and trimmed. */
 export function wordId(word: Pick<Word, 'en' | 'id'>): string {
@@ -39,6 +41,17 @@ export function sentenceKey(lessonId: string, index: number): string {
   return `s:${lessonId}:${index}`;
 }
 
+/** A stable key for a call mistake: two FNV-1a hashes of the corrected sentence, case ignored. */
+export function mistakeKey(corrected: string): string {
+  const text = corrected.trim().toLowerCase().replace(/\s+/g, ' ');
+  const hash = (seed: number) => {
+    let h = seed;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(16).padStart(8, '0');
+  };
+  return `c:${hash(0x811c9dc5)}${hash(0x01234567)}`;
+}
+
 /** True for strings shaped like a word or sentence key (used to sanitize uploads). */
 export function isItemKey(value: unknown): value is string {
   return typeof value === 'string' && value.length <= MAX_ITEM_KEY_LENGTH && ITEM_KEY_RE.test(value);
@@ -47,6 +60,7 @@ export function isItemKey(value: unknown): value is string {
 export function parseItemKey(key: string): ParsedItemKey | null {
   if (!isItemKey(key)) return null;
   if (key.startsWith('w:')) return { kind: 'word', id: key.slice(2) };
+  if (key.startsWith('c:')) return { kind: 'mistake', id: key.slice(2) };
   const [, lessonId, index] = key.split(':');
   return { kind: 'sentence', id: lessonId, index: Number(index) };
 }

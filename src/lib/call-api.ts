@@ -1,6 +1,12 @@
 import type { ApiError } from '../../shared/api';
 import {
   CALL_LIMITS,
+  MAX_MISTAKES,
+  MAX_SUMMARY_LINES,
+  type CallMessage,
+  type CallSummaryRequest,
+  type Mistake,
+  type PersonaId,
   type CallStatusResponse,
   type CallTurnRequest,
   type CallTurnResponse,
@@ -104,7 +110,7 @@ async function supabaseToken(): Promise<string | null> {
   }
 }
 
-type Path = 'turn' | 'status' | 'report' | 'pet-design';
+type Path = 'turn' | 'status' | 'summary' | 'report' | 'pet-design';
 
 /** URL and headers for a call request; throws a 401 ApiRequestError when nobody is signed in. */
 async function endpoint(path: Path): Promise<{ url: string; headers: Record<string, string> }> {
@@ -225,6 +231,23 @@ export async function getCallStatus(signal?: AbortSignal): Promise<CallStatusRes
   const parsed = parseStatusResponse(data);
   if (!parsed) throw new ApiRequestError(0, 'bad-response', CALL_OFFLINE_MESSAGE);
   return parsed;
+}
+
+/** The main mistakes of a finished call (at most MAX_MISTAKES). Throws ApiRequestError. */
+export async function summarizeCall(persona: PersonaId, history: CallMessage[]): Promise<Mistake[]> {
+  const body: CallSummaryRequest = { kind: 'summary', persona, history: history.slice(-MAX_SUMMARY_LINES) };
+  const data = await call('summary', { method: 'POST', body, timeoutMs: TURN_TIMEOUT_MS });
+  const list = (data as { mistakes?: unknown } | null)?.mistakes;
+  if (!Array.isArray(list)) throw new ApiRequestError(0, 'bad-response', GENERIC_MESSAGE);
+  return list
+    .filter(isCorrection)
+    .slice(0, MAX_MISTAKES)
+    .map(({ original, corrected, explanationHe, he }: Mistake) => ({
+      original,
+      corrected,
+      explanationHe,
+      ...(typeof he === 'string' && he ? { he } : {}),
+    }));
 }
 
 /** Whether a failed turn means the learner can't call any more (signed out, not premium, daily limit). */

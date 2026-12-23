@@ -5,7 +5,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SrsResponse } from '../../shared/api';
-import { sentenceKey, wordKey } from '../../shared/item-keys';
+import type { Mistake } from '../../shared/call';
+import { mistakeKey, sentenceKey, wordKey } from '../../shared/item-keys';
 import {
   MAX_BOX,
   SEED_SPREAD_DAYS,
@@ -31,6 +32,67 @@ export interface SrsStore {
   seeded: boolean;
   /** Keys changed since the last successful sync (Should: SRS sync). */
   dirty: string[];
+  /** The text of the call mistakes under `c:` keys. Device only, like their states. */
+  mistakes?: Record<string, Mistake>;
+}
+
+/** Most call mistakes kept; the oldest are forgotten first. */
+export const MAX_STORED_MISTAKES = 200;
+
+function parseMistakes(value: unknown, items: ItemStates): Record<string, Mistake> {
+  const out: Record<string, Mistake> = {};
+  if (!value || typeof value !== 'object') return out;
+  for (const [key, m] of Object.entries(value as Record<string, Partial<Mistake> | null>)) {
+    if (!(key in items) || typeof m?.original !== 'string' || typeof m.corrected !== 'string') continue;
+    out[key] = {
+      original: m.original,
+      corrected: m.corrected,
+      explanationHe: typeof m.explanationHe === 'string' ? m.explanationHe : '',
+      ...(typeof m.he === 'string' && m.he ? { he: m.he } : {}),
+    };
+  }
+  return out;
+}
+
+/** Puts a call's mistakes into the review: box 0, due today. A repeated mistake starts over. */
+export function addMistakes(store: SrsStore, mistakes: Mistake[], now = Date.now()): SrsStore {
+  if (mistakes.length === 0) return store;
+  const today = dateKey(now);
+  const items: ItemStates = { ...store.items };
+  const kept = new Map(Object.entries(store.mistakes ?? {}));
+  for (const mistake of mistakes) {
+    const key = mistakeKey(mistake.corrected);
+    const prev = items[key];
+    items[key] = { box: 0, due: today, seen: (prev?.seen ?? 0) + 1, wrong: (prev?.wrong ?? 0) + 1, last: now };
+    kept.delete(key);
+    kept.set(key, mistake);
+  }
+  for (const key of [...kept.keys()].slice(0, Math.max(0, kept.size - MAX_STORED_MISTAKES))) {
+    kept.delete(key);
+    delete items[key];
+  }
+  return { ...store, items, mistakes: Object.fromEntries(kept) };
+}
+
+/** The mistakes and their review states, to put aside at sign-out. */
+export interface MistakeStash {
+  items: ItemStates;
+  mistakes: Record<string, Mistake>;
+}
+
+export function takeMistakes(store: SrsStore): MistakeStash {
+  const mistakes = store.mistakes ?? {};
+  const items: ItemStates = {};
+  for (const key of Object.keys(mistakes)) if (store.items[key]) items[key] = store.items[key];
+  return { items, mistakes };
+}
+
+export function restoreMistakes(store: SrsStore, stash: MistakeStash): SrsStore {
+  return {
+    ...store,
+    items: { ...store.items, ...stash.items },
+    mistakes: { ...stash.mistakes, ...store.mistakes },
+  };
 }
 
 /** 'lesson' answers come from a lesson, 'review' answers from a review session. */
@@ -51,7 +113,14 @@ function parseStore(value: unknown, now: number): SrsStore {
   const dirty = Array.isArray(raw.dirty)
     ? raw.dirty.filter((k): k is string => typeof k === 'string' && k in items)
     : [];
-  return { v: 1, items, seeded: raw.seeded === true, dirty: [...new Set(dirty)] };
+  const mistakes = parseMistakes(raw.mistakes, items);
+  return {
+    v: 1,
+    items,
+    seeded: raw.seeded === true,
+    dirty: [...new Set(dirty)],
+    ...(Object.keys(mistakes).length > 0 ? { mistakes } : {}),
+  };
 }
 
 /** Reads the store; a missing, blocked or corrupt store yields emptySrs(). Never throws. */
@@ -92,7 +161,10 @@ export function seedFromProgress(
   rng: Rng = Math.random,
 ): SrsStore {
   if (store.seeded) return store;
-  if (Object.values(store.items).some((s) => s.last > 0)) return { ...store, seeded: true };
+  // Call mistakes don't count: they say nothing about which lessons were already reviewed.
+  if (Object.entries(store.items).some(([key, s]) => s.last > 0 && !key.startsWith('c:'))) {
+    return { ...store, seeded: true };
+  }
   if (!allLessons.some((l) => (progress.completed[l.id] ?? 0) >= 1)) return store;
   const today = dateKey(now);
   const items: ItemStates = { ...store.items };
@@ -197,7 +269,8 @@ export function upcomingKeys(store: SrsStore, limit: number, now = Date.now()): 
 /** The changed items to upload: the dirty keys that still exist. */
 export function dirtyDelta(store: SrsStore): ItemStates {
   const delta: ItemStates = {};
-  for (const key of store.dirty) if (store.items[key]) delta[key] = store.items[key];
+  // Call mistakes stay on the device: the server has no copy of their text.
+  for (const key of store.dirty) if (store.items[key] && !key.startsWith('c:')) delta[key] = store.items[key];
   return delta;
 }
 
@@ -218,7 +291,7 @@ export function afterPush(store: SrsStore, sent: ItemStates, server: ItemStates)
 export function afterPull(store: SrsStore, server: ItemStates): SrsStore {
   const items = mergeItemStates(store.items, server);
   const differing = Object.keys(items).filter((key) => !sameItemState(items[key], server[key]));
-  return { ...store, items, dirty: [...new Set([...store.dirty, ...differing])] };
+  return { ...store, items, dirty: [...new Set([...store.dirty, ...differing.filter((k) => !k.startsWith('c:'))])] };
 }
 
 /** The backend calls useSrs needs (api.getSrs / api.putSrs). */
@@ -250,6 +323,10 @@ export interface SrsApi {
   due: number;
   /** Records a finished lesson or review session and persists it. */
   record: (answers: ItemAnswer[], mode: AnswerMode) => void;
+  /** Adds a call's main mistakes to the review. */
+  addMistakes: (mistakes: Mistake[]) => void;
+  /** Brings back the mistakes put aside at this learner's last sign-out. */
+  restoreMistakes: (stash: MistakeStash) => void;
   /**
    * Forgets all review state on this device (Profile → reset progress) and, when signed in,
    * on the server too.
@@ -341,5 +418,17 @@ export function useSrs(progress: Progress, signedIn = false, client: SrsClient =
     setStore(emptySrs());
   }, []);
 
-  return { store, due: dueCount(store), record, reset, clear, flush: push };
+  const add = useCallback((mistakes: Mistake[]) => setStore((s) => addMistakes(s, mistakes)), []);
+  const restore = useCallback((stash: MistakeStash) => setStore((s) => restoreMistakes(s, stash)), []);
+
+  return {
+    store,
+    due: dueCount(store),
+    record,
+    addMistakes: add,
+    restoreMistakes: restore,
+    reset,
+    clear,
+    flush: push,
+  };
 }

@@ -460,3 +460,26 @@ describe('POST /api/call/report', () => {
     expect(res.body.error).toBe('daily_limit');
   });
 });
+
+describe('POST /api/call/summary', () => {
+  const mistake = { original: 'I goed', corrected: 'I went', he: 'הלכתי', explanationHe: 'עבר של go' };
+  const body = { kind: 'summary', persona: 'friend', history: [{ role: 'user', text: 'I goed' }] };
+  const summary = (payload: unknown, as: string = token) =>
+    request(app).post('/api/call/summary').set('Authorization', `Bearer ${as}`).send(payload as object);
+
+  beforeEach(() => setup(fakeFetch(JSON.stringify({ mistakes: [mistake] }))));
+
+  it('returns the main mistakes and counts a turn, not a call', async () => {
+    const res = await summary(body).expect(200);
+    expect(res.body).toEqual({ mistakes: [mistake] });
+    expect(usageRows()).toMatchObject([{ calls: 0, turns: 1 }]);
+    expect(sent[0].body.messages[0].content).toContain('Learner: I goed');
+  });
+
+  it('is for premium learners, and needs something the learner said', async () => {
+    const free = (await register('free@example.com')).token;
+    await summary(body, free).expect(403);
+    await summary({ ...body, history: [] }).expect(400);
+    expect(sent).toEqual([]);
+  });
+});

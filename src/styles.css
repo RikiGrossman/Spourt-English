@@ -3563,6 +3563,11 @@ button:disabled {
   font-size: var(--text-lg);
 }
 
+.call-mistakes ol {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+
 .call-learned ul {
   list-style: none;
   margin: 0;
