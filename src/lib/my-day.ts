@@ -82,12 +82,15 @@ export function disconnectMyDay() {
   write(QUEUE_KEY, '');
 }
 
-/** The message for one study session, worded like the workout app's "עשיתי אימון · N דקות ✓". */
+/**
+ * The message for one study session, worded like the workout app's "עשיתי אימון · N דקות ✓". "היום שלי"
+ * reads it only if it starts with "עשיתי", names English or Baktana and has a number of minutes (also 1).
+ */
 export function studyItem(kind: StudyKind, durationMs: number, now = Date.now()): InboxItem {
   const minutes = Math.max(1, Math.round(durationMs / 60_000));
   return {
     id: `e${now}`,
-    text: `למדתי אנגלית · ${minutes === 1 ? 'דקה' : `${minutes} דקות`} ✓`,
+    text: `עשיתי אנגלית ב-Baktana · ${minutes} דקות ✓`,
     date: dateKey(now),
     note: `נרשם מ־Baktana English: ${KIND_HE[kind]}.`,
     created: now,

@@ -22,5 +22,5 @@ test('after a lesson, a message goes to the connected inbox', async ({ page }) =
   await finishLesson(page, lesson('u1l1'));
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0].url).toContain('/documents/inbox/0123456789abcdef0123456789abcdef/items?documentId=e');
-  expect(sent[0].body.fields.text.stringValue).toMatch(/^למדתי אנגלית · .+ ✓$/);
+  expect(sent[0].body.fields.text.stringValue).toMatch(/^עשיתי אנגלית ב-Baktana · \d+ דקות ✓$/);
 });

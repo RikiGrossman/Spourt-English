@@ -26,11 +26,18 @@ describe('link to "היום שלי"', () => {
     expect(pendingItems()).toEqual([]);
   });
 
+  it('is read by the English pattern of "היום שלי", also for a single minute', () => {
+    // RikiGrossman/my-task, www/index.html: the `english` entry of the inbox patterns.
+    const receiver = /^\s*עשיתי(?=[\s\S]*?(?:אנגלית|english|baktana))[\s\S]*?(\d+)\s*(?:דקות|דקה|דק׳)/i;
+    expect(receiver.exec(studyItem('lesson', 1_000).text)?.[1]).toBe('1');
+    expect(receiver.exec(studyItem('call', 12 * 60_000).text)?.[1]).toBe('12');
+  });
+
   it('writes the workout app’s message shape', async () => {
     const now = new Date(2026, 11, 23, 10).getTime();
     expect(studyItem('review', 10 * 60_000, now)).toEqual({
       id: `e${now}`,
-      text: 'למדתי אנגלית · 10 דקות ✓',
+      text: 'עשיתי אנגלית ב-Baktana · 10 דקות ✓',
       date: '2026-12-23',
       note: 'נרשם מ־Baktana English: חזרה.',
       created: now,
