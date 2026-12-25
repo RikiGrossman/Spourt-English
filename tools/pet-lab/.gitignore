@@ -1,3 +1,5 @@
 *.pam
 pet
-out.png
+out*.png
+final/
+__pycache__/

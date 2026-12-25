@@ -1,12 +1,12 @@
-"""Convert the renderer's .pam layers in the current directory to demo/*.webp."""
+"""Convert the renderer's STAGE-LAYER.pam files in the current directory to WebP: python3 export.py OUT_DIR."""
+import glob
 import os
 import sys
-from PIL import Image
 
-out = sys.argv[1] if len(sys.argv) > 1 else 'demo'
-for n in 'tail body head blink scarf cap'.split():
-    data = open(n + '.pam', 'rb').read()
-    i = data.index(b'ENDHDR\n') + 7
-    h = data[:i].split()
-    im = Image.frombytes('RGBA', (int(h[2]), int(h[4])), data[i:])
-    im.save(os.path.join(out, n + '.webp'), quality=86, method=6)
+from preview import load
+
+out = sys.argv[1]
+os.makedirs(out, exist_ok=True)
+for path in glob.glob('*.pam'):
+    name = path[: -len('.pam')]
+    load(name).save(os.path.join(out, name + '.webp'), quality=86, method=6)
