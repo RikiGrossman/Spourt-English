@@ -18,6 +18,7 @@ import {
 import { dateKey } from './progress';
 import { readWithLegacy } from './legacy-keys';
 import { initialHome, parseHome, type HomeState } from './pet-home';
+import { initialPantry, parsePantry, type Pantry } from './pet-food';
 
 export const PET_KEY = 'baktana-english:pet:v1';
 
@@ -187,6 +188,10 @@ export interface PetState {
   duelWins: number;
   /** The home and clothes built over time (src/lib/pet-home.ts). */
   home: HomeState;
+  /** The food in stock and what the pet asks for (src/lib/pet-food.ts). */
+  food: Pantry;
+  /** The hatching was already shown. */
+  hatchShown: boolean;
 }
 
 const SLOTS: Slot[] = ['head', 'face', 'neck'];
@@ -210,6 +215,8 @@ export function adoptPet(speciesId: string, name: string, now = Date.now()): Pet
     groupChallenges: 0,
     duelWins: 0,
     home: initialHome(),
+    food: initialPantry(),
+    hatchShown: false,
   };
 }
 
@@ -246,6 +253,8 @@ export function parsePet(raw: string | null): PetState | null {
       groupChallenges: count(d.groupChallenges),
       duelWins: count(d.duelWins),
       home: parseHome(d.home),
+      food: parsePantry(d.food),
+      hatchShown: d.hatchShown === true,
     };
   } catch {
     return null;

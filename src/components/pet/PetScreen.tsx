@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ABILITIES,
   ACCESSORIES,
@@ -15,7 +15,10 @@ import {
   type PetState,
 } from '../../lib/pet';
 import type { PetDesign } from '../../../shared/pet-design';
-import { PetAvatar } from './PetAvatar';
+import { feed, requestSentence, type FoodId } from '../../lib/pet-food';
+import { speak } from '../../lib/speech';
+import { isDrawn, PetAvatar } from './PetAvatar';
+import { PetFeeding } from './PetFeeding';
 import { PetDesigner } from './PetDesigner';
 import { PetHouse } from './PetHouse';
 import { Icon } from '../Icon';
@@ -37,6 +40,11 @@ interface Props {
   canDesignWithAi: boolean;
   onAdopt: (species: string, name: string) => void;
   onToggleAccessory: (id: string) => void;
+  /** Feeding the drawn pet. */
+  onFeed?: (id: FoodId) => void;
+  onBuyFood?: (id: FoodId) => void;
+  /** The hatching was shown. */
+  onHatched?: () => void;
   onDesign: (design: PetDesign | null) => void;
   /** Opens the premium screen; omitted when premium isn't on sale. */
   onPremium?: () => void;
@@ -109,6 +117,31 @@ function PetHome(props: Props & { pet: PetState }) {
   const challenge = todaysChallenge(today);
   const status = challengeStatus(pet, today);
   const [seed] = useState(() => Date.now());
+  const [mood, setMood] = useState<{ kind: 'eat' | 'smile'; n: number } | null>(null);
+  const [answer, setAnswer] = useState<'ate' | 'other' | null>(null);
+  const nextSentence = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(nextSentence.current), []);
+  const drawn = isDrawn(pet);
+  const [hatching] = useState(() => drawn && look.stage === 1 && !pet.hatchShown);
+  const { onHatched } = props;
+  useEffect(() => {
+    if (hatching) onHatched?.();
+  }, [hatching, onHatched]);
+
+  function offer(id: FoodId) {
+    const result = feed(pet.food, id);
+    setMood((m) => ({ kind: result.ate ? 'eat' : 'smile', n: (m?.n ?? 0) + 1 }));
+    setAnswer(result.ate ? 'ate' : 'other');
+    window.clearTimeout(nextSentence.current);
+    if (result.ate) {
+      props.onFeed?.(id);
+      const { want } = result.pantry;
+      // The next request is said once the chewing is over.
+      if (want) nextSentence.current = window.setTimeout(() => speak(requestSentence(want)), 1800);
+    } else if (pet.food.want) {
+      speak(requestSentence(pet.food.want));
+    }
+  }
 
   if (designing) {
     return (
@@ -143,7 +176,7 @@ function PetHome(props: Props & { pet: PetState }) {
   return (
     <div className="pet-screen">
       <section className="pet-hero" style={{ '--pet-color': look.color } as CSSProperties}>
-        <PetAvatar pet={pet} xp={xp} size="large" interactive />
+        <PetAvatar pet={pet} xp={xp} size="large" interactive mood={mood} hatching={hatching} />
         <h2>{pet.name}</h2>
         <span className="pet-stage-chip">
           שלב {look.stage + 1}/{STAGES.length}: {STAGES[look.stage].name}
@@ -174,6 +207,17 @@ function PetHome(props: Props & { pet: PetState }) {
           <span className="muted">הגעתם לשלב האחרון. אגדה!</span>
         )}
       </section>
+
+      {drawn && look.stage > 0 && props.onBuyFood && (
+        <PetFeeding
+          name={pet.name}
+          pantry={pet.food}
+          gems={props.gems ?? 0}
+          onOffer={offer}
+          onBuy={props.onBuyFood}
+          answer={answer}
+        />
+      )}
 
       <h3>
         <Icon name="zap" filled /> האתגר של היום

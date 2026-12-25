@@ -1,6 +1,6 @@
 // Materials: cloth, satin, metal and glass, all in linear light.
 static V itemShade(V p,V n,V vd,V li,float nh,float a,float sh){
- int it=curItem;V u=(it==EGG||it==CRACKED)?p:(onHead(it)||it==HALO)?hq(p):bq(p);
+ int it=curItem;V u=(it==EGG||it==CRACKED||isFood(it))?p:(onHead(it)||it==HALO)?hq(p):bq(p);
  local(it,u);int m=part;V q=iq;
  V col=v(.5f,.5f,.5f);float gl=.03f,ex=12,metal=0,glass=0;
  float weave=.9f+.1f*sinf((q.x+q.y)*330)*sinf((q.x-q.y)*330),grain=.9f+.2f*noise(mul(u,60));
@@ -44,7 +44,14 @@ static V itemShade(V p,V n,V vd,V li,float nh,float a,float sh){
   col=mix(col,v(.72f,.22f,.03f),ss(.05f,.4f,noise(mul(u,2.3f))-.3f)+.2f*ss(-.1f,-.6f,q.y));col=mix(col,v(.07f,.035f,.02f),st);if(noise(mul(u,34))>.74f)col=mul(col,.6f);
   if(it==CRACKED){float z=atan2f(q.x,q.z)*5;float tri=fabsf(z-floorf(z)-.5f)*2;float line=q.y-.2f-.13f*tri-.07f*(noise(mul(u,6))-.5f);float t=fabsf(line);
    float br=fabsf(q.x-.12f-.1f*fabsf(q.y*6-floorf(q.y*6)-.5f));if(t<.026f||(br<.014f&&line<0&&line>-.22f&&q.z>0))col=v(.02f,.008f,.004f);else if(line>0&&t<.05f)col=white;}
-  weave=.95f+.08f*noise(mul(u,90));gl=.12f;ex=14;}break;}
+  weave=.95f+.08f*noise(mul(u,90));gl=.12f;ex=14;}break;
+ case APPLE:{col=m==1?v(.12f,.06f,.02f):m==2?v(.06f,.35f,.05f):mix(v(.62f,.012f,.02f),v(.85f,.45f,.05f),ss(.45f,.85f,noise(mul(q,5)))*ss(-.2f,.25f,q.y));if(!m&&noise(mul(q,45))>.76f)col=add(col,v(.12f,.08f,.02f));gl=m?.1f:.5f;ex=40;weave=1;}break;
+ case BANANA:{col=m?v(.10f,.06f,.015f):v(.95f,.66f,.04f);if(!m){if(noise(mul(q,28))>.80f)col=v(.25f,.12f,.02f);if(fabsf(q.z-.09f)<.008f||fabsf(q.z+.02f)<.004f)col=mul(col,.8f);}gl=.18f;ex=20;weave=1;}break;
+ case CARROT:{col=m==2?v(.07f,.36f,.05f):v(.90f,.24f,.015f);if(!m&&sinf(q.x*48+noise(mul(q,9))*5)>.93f)col=mul(col,.6f);gl=.1f;weave=1;}break;
+ case FISH:{if(m==2){float r=hypotf(q.x+.285f,q.y-.045f);col=r<.026f?dark:white;gl=.8f;ex=60;}else{col=m?v(.04f,.17f,.34f):mix(v(.62f,.68f,.74f),v(.05f,.22f,.42f),ss(-.02f,.14f,q.y));float sc=fabsf(sinf(q.x*55+sinf(q.y*55)*1.6f));if(!m&&q.x>-.18f&&sc>.92f)col=mul(col,.72f);if(!m&&fabsf(q.x+.19f+q.y*q.y*1.6f)<.009f)col=mul(col,.45f);if(m&&sinf(q.y*110)>.6f)col=mul(col,1.6f);gl=.5f;ex=30;}weave=1;}break;
+ case BREAD:{float nn=noise(mul(q,11));col=mix(v(.55f,.25f,.055f),v(.34f,.12f,.025f),ss(.0f,.22f,q.y)*nn*1.4f);if(q.y<-.13f)col=v(.72f,.48f,.19f);for(int k=-1;k<=1;k++){float t=fabsf(q.x-.19f*k-q.z*.7f);if(t<.028f&&q.y>.08f)col=v(.82f,.60f,.28f);}gl=.07f;weave=.9f+.2f*noise(mul(q,55));}break;
+ case COOKIE:{col=m?v(.09f,.035f,.012f):mix(v(.66f,.36f,.10f),v(.42f,.18f,.04f),ss(.25f,.37f,hypotf(q.x,q.y)));gl=m?.2f:.04f;ex=20;weave=m?1:.82f+.36f*noise(mul(q,34));}break;
+ }
  col=mul(col,weave);V c;
  V R=sub(vd,mul(n,2*dot(vd,n)));
  if(metal){V e=env(R);float l=.35f+.65f*cl((dot(n,KL)+.4f)/1.4f)*(.4f+.6f*sh);c=add(mul(col,l*.85f*(.5f+.5f*a)),mul(had(col,e),.75f));c=add(c,mul(v(1,.95f,.8f),gl*powf(nh,ex)*sh));}
