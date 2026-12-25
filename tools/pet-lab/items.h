@@ -1,6 +1,7 @@
 // Everything the pet can wear, modelled in cub space so that it follows every age.
-enum{NONE,SCARF,CAP,BOW,HEADPHONES,GLASSES,GRAD,MEDAL,TOPHAT,CROWN,RIBBON,TEAMMEDAL,GOLDMEDAL,SHIRT,VEST,JACKET,KIMONO,LABCOAT,HALO,EGG,CRACKED,NITEMS};
-static const char*ITEM_NAMES[NITEMS]={"none","scarf","cap","bow","headphones","glasses","grad","medal","tophat","crown","ribbon","team-medal","gold-medal","shirt","vest","jacket","kimono","labcoat","halo","egg","cracked"};
+enum{NONE,SCARF,CAP,BOW,HEADPHONES,GLASSES,GRAD,MEDAL,TOPHAT,CROWN,RIBBON,TEAMMEDAL,GOLDMEDAL,SHIRT,VEST,JACKET,KIMONO,LABCOAT,HALO,EGG,CRACKED,APPLE,BANANA,CARROT,FISH,BREAD,COOKIE,NITEMS};
+static const char*ITEM_NAMES[NITEMS]={"none","scarf","cap","bow","headphones","glasses","grad","medal","tophat","crown","ribbon","team-medal","gold-medal","shirt","vest","jacket","kimono","labcoat","halo","egg","cracked","apple","banana","carrot","fish","bread","cookie"};
+I int isFood(int i){return i>=APPLE&&i<=COOKIE;}
 static int curItem=0;
 I int onHead(int i){return i==CAP||i==BOW||i==HEADPHONES||i==GLASSES||i==GRAD||i==TOPHAT||i==CROWN;}
 static __thread int part;static __thread V iq; // material index and local coords of the last item hit
@@ -79,10 +80,22 @@ I float local(int it,V p){ // p is in head or body cub space
   V q=v(fabsf(p.x),p.y,p.z);V c=rotz(sub(q,v(.24f,.22f,.61f)),-.55f);PICK(box(c,v(.052f,.17f,.01f),.02f),1)return d*.85f;}
  case HALO:{V q=sub(h,v(0,.93f,0));iq=q;q=rotx(q,.45f);PICK(hypotf(hypotf(q.x,q.z)-.44f,q.y)-.036f,0)return d*.9f;}
  case EGG:case CRACKED:{V q=sub(p,v(.1f,-.03f,0));iq=q;float w=1-.16f*q.y;PICK(ell(v(q.x/w,q.y,q.z/w),v(.66f,.84f,.66f))*.85f,0)return d;}
+ case APPLE:{V q=sub(p,v(.1f,.52f,0));iq=q;float r=hypotf(q.x,q.z);float body=ell(sub(v(fabsf(q.x),q.y,q.z),v(.07f,0,0)),v(.33f,.37f,.34f));body=smax(body,-(len(sub(q,v(0,.43f,0)))-.13f),.08f);PICK(body,0)
+  PICK(cap(q,v(0,.27f,0),v(.05f,.46f,0),.028f,.022f,0),1)V l=rotz(sub(q,v(.17f,.42f,.02f)),.45f);PICK(ell(l,v(.14f,.065f,.025f)),2)return d*.85f;}
+ case BANANA:{V q=rotz(sub(p,v(.1f,.55f,0)),-.25f);iq=q;float R=.55f;V c=sub(q,v(0,.42f,0));float a=atan2f(c.x,-c.y);float a2=fminf(.95f,fmaxf(-.95f,a));V on=v(sinf(a2)*R,-cosf(a2)*R,0);float t=a2/.95f;float rad=.14f*(1-.55f*t*t*t*t);
+  PICK(len(sub(c,on))-rad,0)PICK(cap(c,v(sinf(-.95f)*R,-cosf(-.95f)*R,0),v(sinf(-1.15f)*R,-cosf(-1.15f)*R,0),.05f,.035f,0),1)return d*.85f;}
+ case CARROT:{V q=rotz(sub(p,v(.1f,.52f,0)),-.75f);iq=q;PICK(cap(q,v(-.40f,0,0),v(.20f,0,0),.03f,.155f,0),0)
+  for(int k=-1;k<=1;k++){PICK(cap(q,v(.26f,0,0),v(.50f,.13f*k,.03f*k),.028f,.05f,0),2)}return d*.85f;}
+ case FISH:{V q=rotz(sub(p,v(.1f,.55f,0)),.22f);iq=q;PICK(ell(sub(q,v(-.07f,0,0)),v(.37f,.22f,.13f)),0)
+  V t=sub(q,v(.36f,0,0));float tail=fmaxf(fmaxf(fabsf(t.y)-(.04f+(t.x+.08f)*.95f),fabsf(t.x-.03f)-.12f),fabsf(t.z)-.02f);PICK(tail-.012f,1)
+  PICK(ell(sub(q,v(-.06f,.21f,0)),v(.15f,.07f,.02f)),1)PICK(len(sub(q,v(-.28f,.04f,.10f)))-.052f,2)return d*.8f;}
+ case BREAD:{V q=rotz(sub(p,v(.1f,.55f,0)),.12f);q=rotx(q,.3f);iq=q;float loaf=smin(box(sub(q,v(0,-.08f,0)),v(.30f,.09f,.16f),.08f),ell(sub(q,v(0,.04f,0)),v(.44f,.24f,.25f)),.06f);PICK(smax(loaf,-(q.y+.24f),.04f),0)return d*.85f;}
+ case COOKIE:{V q=sub(p,v(.1f,.55f,0));q=rotx(q,-.35f);iq=q;float r=hypotf(q.x,q.y)+.012f*sinf(atan2f(q.x,q.y)*7);float dd=smax(r-.37f,fabsf(q.z)-.07f,.06f);dd-=.012f*noise(mul(q,14));PICK(dd,0)
+  const float ch[7][2]={{-.18f,.13f},{.09f,.20f},{.20f,-.02f},{-.04f,.0f},{-.22f,-.11f},{.02f,-.21f},{.19f,-.19f}};for(int k=0;k<7;k++){PICK(ell(sub(q,v(ch[k][0],ch[k][1],.075f)),v(.055f,.048f,.035f)),1)}return d*.85f;}
  }
  return d;}
 I float dItem(V p){int it=curItem;
- if(it==EGG||it==CRACKED)return local(it,p);
+ if(it==EGG||it==CRACKED||isFood(it))return local(it,p);
  if(it==HALO)return local(it,hq(p))*G.head;
  if(onHead(it))return local(it,hq(p))*G.head;
  V q=bq(p);V c=sub(q,v(0,-.05f,.2f));float bb=len(c)-1.f;if(bb>.3f)return bb;return local(it,q);}

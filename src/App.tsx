@@ -81,6 +81,7 @@ import {
   type Milestones,
   type PetState,
 } from './lib/pet';
+import { buyFood, feed, lessonFood } from './lib/pet-food';
 import { Shop } from './components/Shop';
 import { Arcade } from './components/Arcade';
 import { GameResult } from './components/games/GameResult';
@@ -520,7 +521,9 @@ function Screens() {
     const grown = growPet(pet, { xp: after.xp, lessons: lessonsCompleted(after), streak: visibleStreak(after) });
     const challenge = recordChallenge(grown.pet, { kind, flawless, xpToday: after.xpToday }, after.xp);
     // The builders work faster with every finished lesson.
-    updatePet(() => ({ ...challenge.pet, home: helpProject(challenge.pet.home) }));
+    // Lessons also fill the pet's plate.
+    const food = kind === 'lesson' ? lessonFood(challenge.pet.food, flawless) : challenge.pet.food;
+    updatePet(() => ({ ...challenge.pet, food, home: helpProject(challenge.pet.home) }));
     const rewards: Reward[] = [];
     if (grown.gems) {
       const label = grown.evolvedTo === 1 ? `${pet.name} בקעה מהביצה!` : `${pet.name} התפתחה!`;
@@ -1054,6 +1057,16 @@ function Screens() {
               updatePet((p) => (p ? { ...p, home: rushed.home } : p));
             }}
             onWear={(id) => updatePet((p) => (p ? { ...p, home: toggleOutfit(p.home, id) } : p))}
+            onFeed={(id) => updatePet((p) => p && { ...p, food: feed(p.food, id).pantry })}
+            onBuyFood={(id) => {
+              if (!pet) return;
+              const bought = buyFood(pet.food, id, gems.gems);
+              if (!bought) return;
+              sounds.gem();
+              updateGems((s) => ({ ...s, gems: s.gems - bought.cost }));
+              updatePet((p) => (p ? { ...p, food: bought.pantry } : p));
+            }}
+            onHatched={() => updatePet((p) => (p && !p.hatchShown ? { ...p, hatchShown: true } : p))}
             canDesignWithAi={CALLS_ENABLED && account.user !== null}
             onAdopt={(species, name) => {
               const adopted = adoptPet(species, name);
