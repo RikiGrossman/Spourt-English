@@ -1,0 +1,4 @@
+*.pam
+pet
+out.png
+__pycache__/
